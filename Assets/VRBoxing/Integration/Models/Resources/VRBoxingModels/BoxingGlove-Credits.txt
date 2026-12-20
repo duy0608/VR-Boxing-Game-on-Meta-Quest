@@ -1,0 +1,5 @@
+Boxing gloves for 3D printing
+Source model by ule71 (Sketchfab), licensed under Creative Commons Attribution 4.0.
+Source: https://sketchfab.com/3d-models/boxing-gloves-for-3d-printing-e862569325ef46c5840c368090c6acc4
+License: https://creativecommons.org/licenses/by/4.0/
+Adaptation for VR Boxing: left/right meshes split, print supports removed, polygon count reduced, pivots and scale adjusted, and materials recolored.
