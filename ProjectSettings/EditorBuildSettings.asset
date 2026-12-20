@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/VRBoxing/Integration/BoxingIntegrated.unity
+    guid: 88914ae9946cb0c468963c159aafb3f8
+  - enabled: 1
+    path: Assets/VRBoxing/Khoa/Scenes/KhoaDemo.unity
+    guid: 27b2e9da92425c65b7b8013731c4708c
+  m_configObjects:
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 8a60751366c80024696797252660b2f8, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: cb4fbaf941fcf8b49b306ea201482082, type: 2}
+  m_UseUCBPForAssetBundles: 0

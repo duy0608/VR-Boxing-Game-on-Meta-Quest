@@ -1,0 +1,40 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Rr]elease/
+/.utmp/
+/Assets/VRBoxing/Integration/Models/Opponent/*.fbx
+/Assets/VRBoxing/Integration/Models/Resources/VRBoxingModels/X Bot.fbx
+/Assets/VRBoxing/Integration/Models/Resources/VRBoxingModels/AImodel.fbx
+/Assets/VRBoxing/Integration/Models/Resources/VRBoxingModels/player.fbx
+/Assets/VRBoxing/Integration/Models/Resources/VRBoxingModels/FighterTextures/*.png
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/.vs/
+/.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.opendb
+*.VC.db
+*.unitypackage
+
+/Tools/RecordsTests/bin/
+/Tools/RecordsTests/obj/
+/Ximi/
+
+# Keep the standalone SQLite test project in source control.
+!/Tools/RecordsTests/RecordsTests.csproj
+
+# Local SQLite files and transaction sidecars
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
