@@ -1,0 +1,12 @@
+SQLite 3.55.0 cho Windows x64
+Nguồn của thư viện sqlite3.dll
+https://www.sqlite.org/2026/sqlite-dll-win-x64-3550000.zip
+
+SHA3-256 của gói phát hành đã đối chiếu khi tải
+5f7a30b2c16df8173222e9f2d32713ee894c0b8bc71e378d5880043ed3820a14
+
+SHA-256 của sqlite3.dll
+1f6993a4eb45403b6bf7145a1f08193634aea21b69b84ee8ce5ce2861e7ac94d
+
+SQLite public domain
+https://www.sqlite.org/copyright.html

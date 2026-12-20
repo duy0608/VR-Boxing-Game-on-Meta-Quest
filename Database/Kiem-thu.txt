@@ -1,0 +1,91 @@
+KIỂM TRA VR BOXING XIMI VỚI SQLITE
+
+Môi trường kiểm tra là Linux. Cả .NET 8 và Mono 6.12 đều chạy cùng bộ 24 ca luật trận và 25 ca SQLite.
+Bộ kiểm tra ghi vào thư mục tạm. Kết quả mô phỏng không được đưa vào dữ liệu game.
+
+01. Luật trận và SQLite
+PASS Countdown does not consume round time
+PASS Pause freezes countdown and fighting
+PASS Rounds advance through rest and countdown
+PASS Long frames preserve leftover time
+PASS All rounds finish exactly once
+PASS Player wins by points
+PASS Enemy wins by points
+PASS Equal scores draw regardless of health
+PASS Enemy KO keeps lethal-hit points
+PASS Player KO ends the match
+PASS Mutual KO is independent of hit ordering
+PASS Combat ignored outside fighting and while paused
+PASS Health persists across rounds
+PASS Replay resets all match state
+PASS Menu abort disables combat and resets state
+PASS Start cannot restart an active match
+PASS Zero countdown and rest work
+PASS Single round has no rest
+PASS Settings copied instead of shared
+PASS Reported health clamps to maximum
+PASS Scores saturate instead of overflowing
+PASS Invalid settings and time rejected
+PASS Invalid combat batches are atomic
+PASS Rest pause freezes recovery timer
+PASS: 24 checks
+PASS 1 Invalid names
+PASS 2 Unicode, spaces and case
+PASS 3 New DB has no fake results
+PASS 4 Editor checks without a player do not change leaderboard
+PASS 5 Abandoned match discarded
+PASS 6 Paused KO ignored
+PASS 7 Automatic full-match result 48-40
+PASS 8 Actual round deltas and HP before reset
+PASS 9 Round query is profile scoped
+PASS 10 Repeated finish/save ignored
+PASS 11 Replay has a new ID and preserves player
+PASS 12 Double KO with unequal points
+PASS 13 Apostrophe, player win and hard difficulty
+PASS 14 Independent histories
+PASS 15 Reopened DB, best and win percentage
+PASS 16 One row per player ordered by best score
+PASS 17 Tied score broken by wins
+PASS 18 History pages plus look-ahead row
+PASS 19 Leaderboard pages, draw by score
+PASS 20 Invalid second round rolls back entire transaction
+PASS 21 Integrity and foreign keys
+PASS 22 Idempotent match ID and invariant decimal numbers
+PASS 23 No storage errors in normal play
+PASS 24 Storage failure does not interrupt gameplay
+PASS 25 Retry safely records once
+PASS 25 SQLite checks
+
+02. Điều hướng menu và sự kiện
+Dùng thành phần Unity mô phỏng để kiểm tra logic trong GameManager và UIManager.Records.
+Đây là kiểm tra hành vi trong mã C#, chưa đo bố cục hay hình ảnh từ Unity Player.
+PASS 1 Anonymous start prompts for name
+PASS 2 Blank name blocked
+PASS 3 Enter confirms typed name, unsubscribes, starts
+PASS 4 KO save message after GameManager flush
+PASS 5 Profile summary after replay
+PASS 6 History lists two finished matches
+PASS 7 Open round data
+PASS 8 Detail back to history
+PASS 9 On-screen keyboard changes profile and has no history
+PASS 10 Both ranked by best score
+PASS 11 Paste and reload existing player
+PASS 12 Reload remembered selection and database
+
+03. Kiểm tra tệp Assembly-CSharp.dll của bản Windows
+Các kiểu MonoBehaviour và trường phục vụ cảnh được đối chiếu với bản gốc.
+Các sự kiện kết thúc trận và chơi lại được gọi trực tiếp từ assembly, sử dụng SQLite trên Linux.
+Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+Serialized shape: 102
+Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+Serialized shape: 102
+PASS All game MonoBehaviour types and serialized fields match
+Dependencies, removed: netstandard
+Dependencies, added: mscorlib,System.Core,UnityEngine.IMGUIModule,System
+b32ddaeb8436414ead7bc958bf12da3d 2026-12-19T11:36:08.0685849Z Normal 3 0 0 Draw Points
+b678dd52df5d4c4e9b75ed1165e4163c 2026-12-19T11:36:08.0428591Z Normal 1 22 0 Player Knockout
+PASS Built game assembly, real managed event handlers, replay and SQLite round trip via Linux provider
+
+04. Phạm vi còn cần thử trên thiết bị
+Chưa chạy giao diện và thư viện SQLite Windows trực tiếp trong Unity Player.
+Chưa xuất APK và chưa chạy trên Meta Quest 3.

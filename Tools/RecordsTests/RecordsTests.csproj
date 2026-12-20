@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <DefineConstants Condition="$([MSBuild]::IsOSPlatform('Linux'))">XIMI_LINUX_TEST</DefineConstants>
+    <DefineConstants Condition="$([MSBuild]::IsOSPlatform('OSX'))">UNITY_STANDALONE_OSX</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../CoreChecks.cs" />
+    <Compile Include="../../Assets/VRBoxing/Khoa/Core/*.cs" />
+    <Compile Include="../../Assets/VRBoxing/Khoa/Storage/*.cs" />
+    <None Include="../../Assets/Plugins/x86_64/sqlite3.dll" CopyToOutputDirectory="PreserveNewest" Link="sqlite3.dll" />
+  </ItemGroup>
+</Project>
