@@ -1,71 +1,55 @@
-# Ximi VR Boxing v2.0 · Nhóm 10
+# Ximi VR Boxing v2.0
 
-[Tải bản Windows v2.0](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v2.0) · [Nhật ký thay đổi](CHANGELOG.md) · [Kiểm thử](KIEM-THU.md)
+Game boxing góc nhìn thứ nhất của **Nhóm 10 · Ximi**. Đấu với máy ở ba mức độ khó, xem điểm từng hiệp và so sánh thành tích giữa các võ sĩ trên cùng thiết bị. Trên Windows, bạn có thể chơi ngay bằng chuột và bàn phím hoặc bật **F2** để điều khiển từng găng.
 
-Đấu với máy trong 3 hiệp, mỗi hiệp 45 giây và nghỉ 8 giây giữa hai hiệp. Máu hồi khi sang hiệp, điểm được cộng dồn. Nhập tên võ sĩ để lưu kết quả, xem lịch sử từng hiệp và so sánh thành tích trên bảng xếp hạng. Dữ liệu được lưu trên máy bằng [SQLite](Database/README.md).
+**[Tải game Windows x64](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/download/v2.0/Ximi-VR-Boxing-v2.0-Windows-x64.zip)** · [Bản phát hành v2.0](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v2.0) · [Nhật ký thay đổi](#nhật-ký-thay-đổi)
 
-## Chơi trên Windows 64-bit
+[Điều khiển](#điều-khiển) · [Luật đấu](#luật-đấu) · [Dữ liệu SQLite](#dữ-liệu-sqlite) · [Mở bằng Unity](#mở-bằng-unity) · [Quest 3 và OpenXR](#quest-3-và-openxr) · [Kiến trúc](#kiến-trúc) · [Kiểm thử](#kiểm-thử)
 
-Tải `Ximi-VR-Boxing-v2.0-Windows-x64.zip` trong mục **Assets** của bản phát hành. Giải nén toàn bộ rồi mở `VRBoxing-Integrated.exe`. Bạn có thể chơi bằng bàn phím và chuột, không cần kính VR.
+## Chơi trên Windows
 
-Dùng **WASD** để di chuyển, rê chuột để nhìn quanh, giữ **Q/E** để né trái hoặc phải và nhấn **Esc** để tạm dừng. Bật **F2** nếu muốn kéo từng găng bằng chuột.
+1. Giải nén toàn bộ `Ximi-VR-Boxing-v2.0-Windows-x64.zip`. Giữ thư mục `VRBoxing-Integrated_Data` cạnh `VRBoxing-Integrated.exe` rồi mở tệp EXE. Gói này đã có nhân vật, hoạt ảnh và SQLite.
+2. Nhập tên võ sĩ, chọn **Dễ**, **Vừa** hoặc **Khó**, rồi bấm **BẮT ĐẦU TRẬN**. Chờ hết đếm ngược 3 giây.
+3. Dùng **W** để tiến vào tầm đánh. Rê chuột cho tâm ngắm hướng vào đối thủ. Thử đấm trái bằng **J**, đấm phải bằng **K** rồi giữ **Shift** để đỡ.
+4. Sau trận, mở **Lịch sử thi đấu** để xem từng hiệp hoặc **Bảng xếp hạng** để xem thành tích của các hồ sơ trên máy.
 
-### Chế độ PC thường khi tắt giả lập
+Hai tệp **Source code** trong mục **Assets** dành cho người mở dự án bằng Unity. Để chơi ngay, chọn gói có đuôi **Windows-x64.zip**.
 
-| Phím | Hành động |
-| --- | --- |
-| F2 | Bật hoặc tắt giả lập VR trên máy tính |
-| Giữ Q hoặc E | Nghiêng người né sang trái hoặc phải tại chỗ. Nhả phím để trở về giữa. Có thể kết hợp với C, Shift hoặc WASD. |
-| J / K hoặc chuột trái / phải | Đấm trái / phải theo hướng nhìn khi đứng hoặc ngồi |
-| Shift + J / K | Móc ngang trái / phải |
-| Shift + J và K cùng lúc | Móc từ dưới lên |
-| Shift / C + Shift | Đỡ đứng / đỡ thấp |
+## Điều khiển
 
-Giữ Shift để nâng cả hai găng lên che mặt. Thả Shift để hạ tay. Khi móc, tay còn lại giữ thế thủ và tay đánh tự thu về. C + Shift hạ tư thế thủ, còn đỡ trúng đòn sẽ có nhịp giật lùi nhẹ.
+Trên PC, nhấn **F2** ở menu hoặc trong trận để chuyển chế độ. Trong Unity Editor, bấm vào tab **Game** trước khi thử phím.
 
-Hitbox bám theo xương và hình dáng của từng võ sĩ, từ đầu đến các ngón chân. Khi giữ C và nhìn xuống, nhân vật hạ thấp hơn để đấm vào chân nếu găng vươn tới. Chạm đúng găng hoặc cẳng tay đang đỡ sẽ giảm sát thương. Đòn lọt qua vùng hở vẫn tính đủ. Tầm đấm phụ thuộc chiều dài tay của avatar.
+| Thao tác | PC thường | Giả lập VR bằng F2 |
+| --- | --- | --- |
+| Di chuyển | W / A / S / D | W / A / S / D |
+| Nhìn quanh | Rê chuột | Rê chuột khi thả cả hai nút. Có thể dùng ← / → để xoay ngang |
+| Đấm trái / phải | J / K hoặc nhấp chuột trái / phải | Giữ nút chuột cùng bên, kéo và thả để đấm. Nhấp nhanh hoặc bấm J / K để ra đòn ngay |
+| Chỉnh hướng và tầm | Ngắm theo góc nhìn | Kéo ngang, dọc hoặc chéo. Kéo lên để nâng găng và đấm xa hơn, kéo xuống để hạ găng và đấm gần hơn |
+| Móc ngang / móc lên | Shift + J hoặc Shift + K / Shift + J + K cùng lúc | Kéo để chỉnh hướng găng, không có phím móc riêng |
+| Nghiêng né | Giữ Q sang trái hoặc E sang phải | Giữ Q hoặc E, kể cả khi đang kéo găng |
+| Hạ người / đỡ thấp | C / C + Shift | C / C + Shift |
+| Đỡ cao | Giữ Shift | Giữ Shift để đỡ và hủy cú đang chuẩn bị |
+| Tạm dừng / tiếp tục | Esc | P hoặc Esc |
+| Đặt lại góc nhìn và tầm | — | R |
 
-Giữ **C** để hạ người. Ở tư thế này J/K vẫn đấm theo hướng nhìn. Trong XR, đưa hai tay lên che mặt để đỡ, hạ người để né hoặc đỡ thấp. B dùng để hiệu chuẩn ngoài trận.
+**Thử một chuỗi đòn với F2.** Rê chuột để nhìn vào ngực đối thủ. Giữ chuột trái, kéo chéo lên phải rồi thả để đấm cao. Giữ chuột phải, kéo chéo xuống trái rồi thả để đánh thấp. Khi kéo găng, camera giữ nguyên góc nhìn. Thả cả hai nút để nhìn quanh.
 
-### Giả lập VR v2.0 trong Unity
+Mỗi găng có tầm riêng trong hiệp, mặc định **68 cm**, điều chỉnh được từ **53 đến 81 cm**. Nếu giữ cả hai nút, găng của nút nhấn sau nhận chuyển động chuột. Thả nút nào thì găng đó ra đòn. Màn hình hiển thị tay và tầm đang chỉnh. Khoảng cách thực tế còn phụ thuộc vào tư thế và va chạm.
 
-Nhấn **F2** ở menu hoặc trong trận để bật giả lập. Vào trận, chờ hết đếm ngược và thao tác trong cửa sổ **Game**. Nhấn **F2** lần nữa để trở về chế độ PC thường. Bản này chạy trong Unity trên PC mà không cần kính hoặc Meta XR Simulator.
+Khi có phiên XR trên PC, **F3** chuyển giữa chuột và tay cầm. Hướng nhìn vẫn theo kính. Nếu chưa nhận đủ hai tay cầm, game tiếp tục cho dùng chuột.
 
-| Thao tác | Tác dụng |
-| --- | --- |
-| Rê chuột khi không giữ nút nào | Nhìn trái, phải, lên hoặc xuống. Hướng tâm ngắm vào vị trí muốn đánh. |
-| Giữ chuột trái hoặc phải | Điều khiển găng cùng bên. Camera giữ nguyên góc trong lúc kéo. |
-| Kéo theo hướng bất kỳ | Găng bám theo hướng rê chuột, kể cả khi kéo chéo. Kéo ngang chỉ chỉnh hướng sang trái hoặc phải. |
-| Kéo lên hoặc xuống | Kéo lên để nâng găng và tăng tầm. Kéo xuống để hạ găng và giảm tầm. Màn hình hiện tay và tầm đang chỉnh theo cm. |
-| Thả nút | Đấm theo hướng vừa kéo bằng găng tương ứng. Nhấp nhanh để đấm với tầm hiện tại. |
-| W / A / S / D | Tiến, sang trái, lùi, sang phải. |
-| ← / → | Xoay ngang bằng bàn phím. |
-| Giữ Q / E | Nghiêng né tại chỗ sang trái / phải. Nhả phím để về giữa. Có thể kết hợp với giữ găng, đỡ và hạ người. |
-| Giữ Shift / C | Đỡ và hủy thao tác kéo / hạ người né đòn. |
-| P hoặc Esc | Tạm dừng hoặc tiếp tục. |
-| R | Đặt lại góc nhìn và tầm của cả hai tay. |
-| F3 | Đổi giữa chuột và tay cầm khi có phiên XR trên PC. Khi dùng kính thật, hướng nhìn do kính điều khiển. |
+## Luật đấu
 
-Mỗi găng lưu tầm riêng trong hiệp, mặc định 68 cm và có thể chỉnh từ 53 đến 81 cm. Tầm này là giá trị đặt cho găng. Đòn đánh còn phụ thuộc vào tư thế, chiều dài tay và va chạm với đối thủ.
+- Mỗi trận có **3 hiệp**, mỗi hiệp **45 giây**, nghỉ **8 giây** giữa hai hiệp. Cảnh `BoxingIntegrated` hồi máu hai bên về **100 HP** trước hiệp mới và giữ tổng điểm.
+- Hạ đối thủ xuống 0 HP để thắng bằng KO. Hai võ sĩ cùng gục trong một lần xử lý thì hòa. Hết hiệp cuối, bên nhiều điểm hơn thắng. Bằng điểm thì hòa.
+- Mỗi cú đấm chỉ tính một lần dù đi qua nhiều vùng. Đỡ trúng bằng găng hoặc cẳng tay giảm một nửa sát thương và điểm trước khi làm tròn. Đòn lọt qua vùng hở vẫn tính đủ.
+- Đánh trúng liên tiếp để nối chuỗi. Chuỗi kết thúc sau 1,05 giây không đánh trúng, khi bị chặn hoặc khi nhận đòn không đỡ được. Độ dài chuỗi không làm tăng sát thương.
+- Thanh máu có 10 vạch. Màu cam biểu thị phần máu vừa mất. Khi còn dưới 30% máu, thanh đổi màu và nhấp nhẹ. Trong menu, dùng **− / +** để chỉnh âm nền hoặc tắt toàn bộ âm thanh.
 
-Nếu giữ cả hai nút, rê chuột sẽ chỉnh găng của nút nhấn sau cùng. Thả nút đó để đấm, sau đó bạn có thể chỉnh tiếp găng còn đang giữ. Dùng J/K để đấm nhanh.
+<details>
+<summary><strong>Sát thương và điểm của 11 vùng cơ thể</strong></summary>
 
-**Thử nhanh.** Ở cả chế độ PC thường và giả lập F2, giữ Q rồi đổi sang E. Đầu và thân trên nghiêng lần lượt sang trái, sang phải. Nhả phím để trở về thế đứng ban đầu.
-
-Khi bật F2, rê chuột để nhìn đối thủ. Giữ nút trái, kéo chéo lên phải rồi thả. Giữ nút phải, kéo chéo xuống trái rồi thả. Thử kéo một vòng tròn với từng găng để kiểm tra khả năng đổi hướng. Camera giữ nguyên trong lúc kéo và xoay theo chuột khi thả cả hai nút.
-
-### Cách chơi
-
-Đưa chấm ngắm vào vùng muốn đấm rồi tiến đến vừa tầm. Đánh luân phiên hai tay để nối đòn. Nếu găng trúng cẳng tay đối thủ, thử đổi góc hoặc hạ tầm ngắm xuống bụng. Mỗi cú chỉ ghi điểm một lần.
-
-- Ở mức Dễ, đối thủ chủ yếu ra đòn đơn. Mức Vừa và Khó có thêm đòn nối đổi tầm và phản công. Sau khi đánh trúng, hãy sẵn sàng đỡ hoặc bước ngang.
-- Chuỗi đòn kết thúc sau 1,05 giây không đánh trúng, khi bị chặn hoặc khi nhận đòn không đỡ được. Chuỗi không nhân sát thương.
-- Nhấn Esc để xem lại phím điều khiển, tiếp tục, về menu hoặc thoát. Sau KO, bảng kết quả hiện số cú trúng, số lần đỡ và chuỗi dài nhất.
-- Menu có nút bật hoặc tắt toàn bộ âm thanh. Dùng − và + để chỉnh nền võ đài từ 0 đến 100%. Hạ nền về 0% vẫn nghe được chuông, bước chân, cú vung tay và tiếng va chạm. Game lưu mức đã chọn.
-
-### Sát thương và thanh máu
-
-Cùng một cú đấm sẽ trừ máu theo vùng găng chạm trước. Mỗi cú chỉ tính một lần, kể cả khi đi qua nhiều vùng. Các mức dưới đây dùng cho cả hai võ sĩ, khi chưa đỡ. Mỗi hiệp bắt đầu với 100 HP theo thiết lập mặc định.
+Các cột đòn đánh là lượng HP mất khi trúng đòn bàn phím ở chế độ PC thường, khi không đỡ. Trong XR, vận tốc tay quyết định lực đấm. Đối thủ dùng sát thương theo độ khó.
 
 | Vùng chạm | Hệ số | Đấm thẳng | Móc ngang | Móc lên | Điểm |
 | --- | --- | --- | --- | --- | --- |
@@ -81,24 +65,252 @@ Cùng một cú đấm sẽ trừ máu theo vùng găng chạm trước. Mỗi c
 | Cẳng chân | 0,30 | 5 | 6 | 7 | 3 |
 | Bàn chân và ngón chân | 0,15 | 2 | 3 | 3 | 2 |
 
-Bảng dùng lực đấm bàn phím. Trong XR, lực phụ thuộc vận tốc tay. AI dùng lực theo độ khó. Đỡ bằng găng hoặc cẳng tay giảm một nửa sát thương và điểm trước khi làm tròn về số nguyên gần nhất. Đánh trúng tay, hông hoặc chân không làm AI mất lượt đấm.
+</details>
 
-Thanh máu có 10 vạch. Phần màu cam cho biết lượng máu vừa mất. Các cú liên tiếp cách nhau dưới 0,45 giây hiện chung một số. Dưới 30% máu, thanh đổi sắc và nhấp nhẹ.
+<details>
+<summary><strong>Độ khó và cách đối thủ ra đòn</strong></summary>
 
-## Mở dự án bằng Unity
+Thông số cơ bản lấy từ [EnemyAI.cs](Assets/VRBoxing/Phung/EnemyAI.cs). Thời điểm tấn công thực tế còn phụ thuộc vào khoảng cách, góc đối mặt và tư thế của người chơi.
 
-Bản Windows đã tích hợp nhân vật và hoạt ảnh. Với mã nguồn trên GitHub, hãy khôi phục các tài nguyên bên dưới trước khi mở Unity. Giữ nguyên các tệp `.meta` để Unity nhận đúng tài nguyên trong cảnh.
+| Mức | Khoảng chờ | Chuẩn bị đấm | Giữ thế thủ | Sát thương gốc |
+| --- | ---: | ---: | ---: | ---: |
+| Dễ | 1,50 giây | 0,42 giây | 0,27 giây | 9 |
+| Vừa | 1,05 giây | 0,30 giây | 0,22 giây | 13 |
+| Khó | 0,72 giây | 0,23 giây | 0,18 giây | 17 |
 
-### Tài nguyên nhân vật
+Đối thủ quan sát vùng hở khi chuẩn bị đấm và chốt mục tiêu khi vươn tay. Hãy bước ngang hoặc nghiêng né khi đối thủ bắt đầu ra đòn. Ở mức Vừa và Khó, đối thủ có thể nối thêm đòn sau khi thu tay.
 
-Đặt các tệp `AImodel.fbx` và `player.fbx` của nhóm vào thư mục `model` cạnh thư mục dự án. Từ thư mục chứa `Assets`, chạy `python Tools/Install-CharacterModels.py ../model` để khôi phục hai nhân vật và ảnh màu.
+</details>
 
-1. Với bản mã nguồn tải về, tải nhân vật **X Bot** và các clip tương ứng từ [Mixamo](https://www.mixamo.com/), hoặc lấy bộ FBX nhóm đang dùng. Dùng định dạng **FBX for Unity**.
-2. Đặt `X Bot.fbx` vào `Assets/VRBoxing/Integration/Models/Resources/VRBoxingModels/`.
-3. Đặt các clip vào `Assets/VRBoxing/Integration/Models/Opponent/` với tên `X Bot@Idle (1).fbx`, `X Bot@Center Block.fbx`, `X Bot@Lead Jab.fbx`, `X Bot@Head Hit.fbx`, `X Bot@Hit To Body.fbx` và `X Bot@Knocked Out.fbx`. Giữ đúng tên để Unity dùng các tệp `.meta` đi kèm. Nếu đã mở Unity trước khi thêm FBX, đóng Editor và chép lại các tệp `.fbx.meta` từ ZIP trước khi mở lại.
+## Dữ liệu SQLite
 
-### Chạy và đóng gói
+Game tạo `Application.persistentDataPath/Ximi/VRBoxing_Ximi.db` trên thiết bị khi dùng hồ sơ hoặc mở bảng xếp hạng lần đầu. Không cần cài máy chủ cơ sở dữ liệu. Tên võ sĩ được chuẩn hóa Unicode, bỏ khoảng trắng thừa và so khớp không phân biệt chữ hoa, chữ thường. `PlayerPrefs` ghi nhớ hồ sơ gần nhất và kỷ lục chung cũ.
 
-1. Mở thư mục chứa `Assets`, `Packages` và `ProjectSettings` bằng Unity Hub với Unity **6000.3.28f1**.
-2. Chọn **File → Build Profiles → Windows**, sau đó chọn **VR Boxing → Integration → Open Integrated Scene**. Cảnh tích hợp nằm tại `Assets/VRBoxing/Integration/BoxingIntegrated.unity`.
-3. Nhấn **Play**, bấm vào tab **Game** và thử các thao tác ở trên. Chọn **VR Boxing → Integration → Build Integrated Windows** để tạo bản chạy trên Windows.
+| Bảng hoặc khung nhìn | Nội dung |
+| --- | --- |
+| `players` | Mã võ sĩ và tên hiển thị khi lưu lần đầu |
+| `matches` | Mã trận, võ sĩ, thời điểm kết thúc theo UTC, độ khó, bên thắng và lý do kết thúc |
+| `rounds` | Điểm riêng và HP cuối hiệp của hai bên. Khóa gồm mã trận và số hiệp |
+| `match_results` | Tổng điểm hai bên, số hiệp, kết quả và lý do kết thúc |
+| `leaderboard` | Số trận, số thắng, số hòa, tỷ lệ thắng và điểm cao nhất của từng võ sĩ |
+
+**Cách đọc kết quả.** Nếu điểm tích lũy cuối ba hiệp là 24, 38 và 48 thì lịch sử ghi 24, 14 và 10 điểm. Bảng xếp hạng gộp cả ba độ khó, ưu tiên điểm cao nhất, sau đó đến số trận thắng và tỷ lệ thắng. Tỷ lệ thắng tính trên toàn bộ trận hoàn tất, gồm cả trận hòa. Mỗi trang hiển thị tối đa 6 mục.
+
+<details>
+<summary><strong>Ghi dữ liệu, xử lý lỗi và truy vấn mẫu</strong></summary>
+
+1. [UIManager.Records.cs](Assets/VRBoxing/Khoa/Runtime/UIManager.Records.cs) chuyển hồ sơ cho [MatchRecorder](Assets/VRBoxing/Khoa/Storage/MatchRecords.cs). Bài kiểm tra chạy trực tiếp khi chưa chọn hồ sơ sẽ không thay đổi bảng xếp hạng.
+2. Khi nhận `RoundEnded`, bộ ghi lưu tạm điểm tăng thêm và máu trước khi hồi. Về menu giữa trận sẽ hủy dữ liệu tạm.
+3. Khi nhận `MatchFinished`, [MatchDatabase](Assets/VRBoxing/Khoa/Storage/MatchDatabase.cs) ghi hồ sơ, trận và các hiệp trong một giao dịch. Nếu lỗi, SQLite hoàn tác. Bấm thử lại khi bảng kết quả còn mở để lưu cùng mã trận, tránh ghi trùng. **CHƠI LẠI** tạo mã trận mới.
+4. [SqliteSession.cs](Assets/VRBoxing/Khoa/Storage/SqliteSession.cs) dùng giao diện SQLite trên máy tính và `SQLiteDatabase` khi biên dịch cho Android.
+
+Dùng [lược đồ phiên bản 1](Database/VRBoxing_Ximi.sql) với một cơ sở dữ liệu thử nghiệm trống. Tệp [TruyVan.sql](Database/TruyVan.sql) có ba truy vấn chỉ đọc để xem lịch sử, chi tiết trận gần nhất và bảng xếp hạng. [Nguồn thư viện SQLite x64](Database/SQLite-nguon.txt) có kèm mã kiểm tra của thư viện.
+
+</details>
+
+## Mở bằng Unity
+
+Dự án dùng **Unity 6000.3.28f1**. Thư mục gốc chứa `Assets`, `Packages` và `ProjectSettings`. Cảnh chính là [BoxingIntegrated.unity](Assets/VRBoxing/Integration/BoxingIntegrated.unity).
+
+### Khôi phục nhân vật trước khi mở Editor
+
+Kho công khai giữ cấu hình nhập của Unity trong các tệp `.meta`. Nhóm quản lý riêng FBX gốc và ảnh màu. Bản Windows đã đóng gói các tài nguyên để chơi ngay.
+
+1. Tạo thư mục `model` cạnh thư mục dự án, đặt hai tệp gốc `AImodel.fbx` và `player.fbx` của nhóm vào đó. Trong thư mục gốc dự án, chạy `python Tools/Install-CharacterModels.py ../model`. [Script cài nhân vật](Tools/Install-CharacterModels.py) dùng Python 3 để chép hai model và tách ảnh màu nhúng trong FBX.
+2. Dùng bộ hoạt ảnh của nhóm hoặc tải **X Bot** và các clip tương ứng từ [Mixamo](https://www.mixamo.com/) theo định dạng **FBX for Unity**. Đặt `X Bot.fbx` vào `Assets/VRBoxing/Integration/Models/Resources/VRBoxingModels/`.
+3. Đặt các clip vào `Assets/VRBoxing/Integration/Models/Opponent/`. Giữ tên khớp với các tệp [cấu hình nhập](Assets/VRBoxing/Integration/Models/Opponent) để Unity liên kết đúng hoạt ảnh. Nếu đã mở Unity khi thiếu FBX, đóng Editor và khôi phục các tệp `.fbx.meta` gốc trước khi mở lại.
+
+<details>
+<summary><strong>Tên tệp hoạt ảnh trong thư mục Opponent</strong></summary>
+
+- `X Bot@Center Block.fbx`
+- `X Bot@Head Hit.fbx`
+- `X Bot@Hit To Body.fbx`
+- `X Bot@Idle (1).fbx`
+- `X Bot@Jab Cross.fbx`
+- `X Bot@Knocked Out.fbx`
+- `X Bot@Lead Jab.fbx`
+
+</details>
+
+### Chạy và đóng gói trên Windows
+
+1. Trong Unity Hub, thêm thư mục gốc của dự án và đợi Unity nhập xong các gói. Chọn **File → Build Profiles → Windows**.
+2. Mở **VR Boxing → Integration → Open Integrated Scene**, nhấn **Play** và bấm vào tab **Game**. Dùng **F2** để thử hai găng bằng chuột ngay trong Unity.
+3. Chọn **VR Boxing → Integration → Build Integrated Windows** để xuất `Builds/Integrated-Windows/VRBoxing-Integrated.exe`. Khi gửi game, nén toàn bộ thư mục `Integrated-Windows`.
+4. Để đóng gói mã nguồn cho nhóm, chạy `.\Tools\Package-Project.ps1` bằng PowerShell từ thư mục gốc. Script tạo `Ximi-VR-Boxing-Project.zip` bên cạnh thư mục dự án. Gói này chứa cả thư mục `Assets` trên máy. Hãy kiểm tra tài nguyên riêng trước khi chia sẻ công khai.
+
+## Quest 3 và OpenXR
+
+**Chơi bằng chuột trên PC** chỉ cần chế độ F2. **Quest Link** chạy game trên máy tính và dùng kính để hiển thị. Muốn chạy độc lập trên Quest 3, hãy tạo APK cho Android. Hai bản phát hành hiện cung cấp gói chơi trên Windows.
+
+<details>
+<summary><strong>Chạy qua Quest Link hoặc thử với Meta XR Simulator</strong></summary>
+
+- Với Quest Link, chọn cấu hình **Windows**, kết nối kính, chọn Meta Quest Link làm OpenXR runtime trên PC, rồi chạy **VR Boxing → Integration → Enable Quest Link for Editor and PC**.
+- Khi thử Meta XR Simulator, nếu cả cửa sổ **Game** và trình giả lập chỉ hiện nền tối, dừng Play. Vào **Edit → Project Settings → XR Plug-in Management → OpenXR → PC**, chuyển **Render Mode** sang **Multi-pass** rồi chạy lại. Đây là cấu hình đã giúp hiển thị menu và võ đài khi nhóm thử dự án.
+- Trong phiên XR, camera lấy tư thế từ kính. Dùng **F3** nếu cần đổi nguồn điều khiển hai tay trên PC. Khi thử bàn phím và chuột trong Editor, đặt tiêu điểm vào tab **Game**.
+
+</details>
+
+<details>
+<summary><strong>Tạo APK và thử trên kính Quest 3</strong></summary>
+
+1. Trong Unity Hub, cài **Android Build Support**, **Android SDK & NDK Tools** và **OpenJDK** cho phiên bản Editor của dự án. Dùng bộ công cụ đi kèm Unity trong **Preferences → External Tools**.
+2. Chuyển **File → Build Profiles** sang **Android**. Dùng cảnh `BoxingIntegrated` và chạy **VR Boxing → Integration → Configure Quest Android**. Công cụ cấu hình IL2CPP, ARM64, Vulkan và API tối thiểu 29.
+3. Trong **Project Settings → XR Plug-in Management → Android**, kiểm tra **OpenXR** và **Initialize XR on Startup**. Bật **Meta Quest Support**, **Meta Quest Touch Plus Controller Profile** và **Oculus Touch Controller Profile**. Kiểm tra thiết bị đích Quest 3, **Active Input Handling → Input System Package (New)** và xử lý lỗi trong **Project Validation**.
+4. Chọn **VR Boxing → Integration → Build Quest APK**. Bật Developer Mode và cho phép USB debugging trên kính. Dùng **Build and Run** hoặc cài từ thư mục dự án bằng lệnh sau.
+
+```sh
+adb install -r Builds/Quest/VRBoxing-Integrated.apk
+```
+
+5. Nhìn vào nút rồi bấm **A/X** để chọn. Trước khi giao đấu, bấm **B** tay phải để căn chiều cao đối thủ. Trong trận, dùng cần trái để di chuyển theo hướng nhìn. Kiểm tra hướng tay, rung sau đòn trúng và vị trí HUD trên kính.
+
+Tham khảo [quy trình phát triển cho Meta Quest](https://docs.unity3d.com/6000.0/Documentation/Manual/xr-meta-quest-develop.html), [OpenXR Input và haptics](https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.16/manual/input.html) và [Meta Quest Support](https://docs.unity3d.com/Packages/com.unity.xr.openxr@1.16/manual/features/metaquest.html).
+
+</details>
+
+## Kiến trúc
+
+| Thành viên | Phần việc | Thành phần chính |
+| --- | --- | --- |
+| [Duy](Assets/VRBoxing/Duy) | Theo dõi kính và hai tay, điều khiển PC, giả lập, nhận diện cú đấm, phản hồi rung | `PlayerTracking`, `BoxingSimulator`, `PunchDetector`, `Glove`, `HeightCalibrator` |
+| [Phụng](Assets/VRBoxing/Phung) | Võ sĩ, va chạm, đỡ đòn, máu và hành vi đối thủ | `Fighter`, `HitBox`, `EnemyAI` |
+| [Khoa](Assets/VRBoxing/Khoa) | Luật trận, đồng hồ, điểm, giao diện và âm thanh | `MatchController`, `Round`, `GameManager`, `FighterBridge`, `UIManager`, `MatchAudio` |
+
+Thư mục [Integration](Assets/VRBoxing/Integration) ghép ba phần vào một cảnh, điều khiển tư thế và gắn vùng trúng đòn lên nhân vật. [Khoa/Core](Assets/VRBoxing/Khoa/Core) chứa luật trận bằng C# độc lập với Unity. [Khoa/Storage](Assets/VRBoxing/Khoa/Storage) quản lý hồ sơ, hiệp đấu và SQLite.
+
+### Từ cú đấm đến kết quả trận
+
+1. `PlayerTracking` đọc đầu vào. Với tay được theo dõi, `PunchDetector` lọc vận tốc, kiểm tra quãng tiến và yêu cầu thu tay trước cú tiếp theo. Mỗi [Punch](Assets/VRBoxing/Duy/Punch.cs) có `PunchId` riêng, tay, tốc độ, sát thương gốc, bên tấn công và găng nguồn.
+2. `Glove` quét quãng đường găng di chuyển giữa hai mẫu. `HitBox` chuyển vùng va chạm cho `Fighter`. Võ sĩ kiểm tra trạng thái giao đấu, phe, trận và mã đòn. Mọi vùng của một võ sĩ dùng chung `HashSet<Guid>` để ngăn trừ máu hai lần.
+3. `Fighter` tính máu và điểm, gọi `FighterBridge.ReportHitReceived` đúng một lần trên bên nhận đòn. `HitBox` chỉ yêu cầu rung tay tương ứng khi đòn hợp lệ. Muốn đồng bộ riêng máu, dùng `ReportHealth`.
+4. `GameManager` gom kết quả trong `LateUpdate` theo thứ tự thực thi 1000 để xét cả trường hợp cùng KO. `MatchController` quyết định kết quả. `UIManager` cập nhật HUD, `MatchAudio` phát âm báo và `MatchRecorder` lưu khi kết thúc trận.
+
+<details>
+<summary><strong>Cấu hình cảnh, Inspector và va chạm</strong></summary>
+
+Giữ một camera có tag `MainCamera` và một `AudioListener` hoạt động. Đặt `XR Origin` tại sàn, giữ tỷ lệ `(1, 1, 1)` và hướng đối thủ theo trục `+Z`. Giữ nguyên tệp [BoxingTracking.inputactions](Assets/VRBoxing/Integration/BoxingTracking.inputactions) khi ghép lại cảnh.
+
+| Đối tượng | Thành phần và liên kết cần kiểm tra |
+| --- | --- |
+| `Arena` | Sàn, góc đài và dây đài |
+| `Khoa Match Systems` | `GameManager.settings` đặt 3 hiệp, mỗi hiệp 45 giây, đếm 3 giây, nghỉ 8 giây, 100 HP và bật `ResetHealthBetweenRounds`. `UIManager` dùng camera chính và `Tracking/Select`. `MatchAudio` dùng cùng `GameManager` |
+| `XR Origin / Camera Offset` | `XROrigin` dùng chế độ `Floor`. Gán `Main Camera`, `LeftHand`, `RightHand` và hai `PunchDetector` cho `PlayerTracking`. `HeightCalibrator` tham chiếu camera, sàn và `Enemy_AI/Anatomy` |
+| `Player` và `Enemy_AI` | Mỗi `Fighter` có `FighterBridge` đúng phía, cùng tham chiếu một `GameManager`. Đặt `owner` và `zone` đúng trên từng `HitBox`, bật `Is Trigger`. Đối thủ trở về vị trí ban đầu khi reset |
+| Găng người chơi | `Glove` tham chiếu bridge của Player, chỉ nhắm `EnemyHitBox` và dùng `Tracking/LeftHaptic` hoặc `Tracking/RightHaptic` đúng bên. `PunchDetector` dùng `Camera Offset` và camera chính |
+| `Enemy_AI / Anatomy` | `EnemyAI` cần hai võ sĩ, `HeadHitBox`, `BodyHitBox` của người chơi và `StrikingGlove`. Găng AI nhắm `PlayerHitBox` và không cần action rung |
+
+Găng dùng `SphereCollider` ở chế độ trigger và `Rigidbody` kinematic, tắt trọng lực. Ngưỡng nhận diện cú đấm trong cảnh là 1,55 m/s để mở, 0,75 m/s để kết thúc, tiến tối thiểu 7,5 cm và thu tay 5,5 cm. Cần thử lại các ngưỡng khi đổi thiết bị.
+
+Trong **Project Settings → Physics → Layer Collision Matrix**, chỉ bật hai cặp sau cho bốn layer giao đấu. Giữ nguyên cấu hình của các layer khác. Kiểm tra `Glove.targetLayers` khớp với từng cặp.
+
+| Găng | Vùng được phép nhận va chạm |
+| --- | --- |
+| `PlayerGlove` (8) | `EnemyHitBox` (11) |
+| `EnemyGlove` (9) | `PlayerHitBox` (10) |
+
+</details>
+
+
+<details>
+<summary><strong>Ghép mô-đun vào cảnh khác và nối sự kiện</strong></summary>
+
+1. Giữ ba thư mục `Duy`, `Phung`, `Khoa` dưới `Assets/VRBoxing` cùng các tệp `.meta`. Giữ namespace của từng phần. Chỉ dùng `DemoBootstrap` và `DemoCombatDriver` trong cảnh demo.
+2. Nếu cảnh chưa có hệ thống trận, chọn **VR Boxing → Khoa → Add Match Systems To Current Scene**. Gán `UIManager.viewCamera`, kiểm tra `gameManager` của hai bridge và chọn đúng `side`. HUD được tạo khi chạy. Có thể gán font tiếng Việt vào `UIManager.font`.
+3. Các lớp trong cảnh tích hợp đăng ký sự kiện bằng C# khi bật và hủy đăng ký khi tắt. Tránh nối lại cùng hàm qua Inspector. Khi tạm dừng, khóa logic đánh và nhận sát thương qua `CanFight`, giữ theo dõi kính và tay hoạt động.
+
+| Sự kiện [FighterBridge](Assets/VRBoxing/Khoa/Runtime/FighterBridge.cs) | Xử lý |
+| --- | --- |
+| `resetHealthRequested(float)` | `Fighter.ResetForRound` dọn mã đòn, trạng thái gục và chuỗi đòn. `EnemyAI.ResetForRound` và `PlayerTracking.ResetPreview` đặt lại trạng thái tương ứng |
+| `combatEnabledChanged(bool)` | `Fighter` và `EnemyAI` bật hoặc khóa giao đấu khi đếm ngược, nghỉ, tạm dừng hay kết thúc |
+| `difficultyChanged(int)` | `EnemyAI.SetDifficulty` nhận 0 cho Dễ, 1 cho Vừa, 2 cho Khó |
+
+Ở cấp trận, [GameManager](Assets/VRBoxing/Khoa/Runtime/GameManager.cs) phát `onMatchStarted`, `onRoundStarted`, `onRoundEnded` và `onMatchFinished`. Đọc `gameManager.Match` để lấy máu, điểm và kết quả. Dùng `StateChanged` để cập nhật giao diện. Nếu báo đòn trong `LateUpdate`, đặt thứ tự chạy nhỏ hơn 1000.
+
+Khi đổi Animator, đối chiếu giá trị `CombatState` với `EnemyAI.State` gồm Idle (0), Guard (1), Windup (2), Strike (3), Recovery (4), KnockedOut (5) và Crouch (6). Chỉ gán `knockoutTrigger` nếu controller có trigger tương ứng. Giữ một nguồn điều khiển vị trí găng và quét va chạm theo chuyển động thực tế của găng.
+
+</details>
+
+<details>
+<summary><strong>Những thay đổi khi ghép ba phần của dự án</strong></summary>
+
+| Vấn đề trong bản ghép ban đầu | Cách xử lý trong cảnh tích hợp |
+| --- | --- |
+| Mã tay cầm tham chiếu OVR, thiếu rig và cấu hình thiết bị | Dùng OpenXR, XR Origin và Input System với hai cấu hình Touch Plus và Oculus Touch. Hủy cú đấm đang mở khi mất tín hiệu theo dõi hoặc khóa giao đấu |
+| Hai mô-đun dùng tên và kiểu dữ liệu khác nhau cho cú đấm | Dùng chung `VRBoxing.Duy.Punch` và `VRBoxing.Phung.HitBox`. Găng và võ sĩ đều biết bên ra đòn |
+| Chỉ bắt đầu va chạm khi găng đi vào vùng nhận đòn | Kiểm tra cả quãng di chuyển và điểm tiếp xúc giữa các lần cập nhật để giảm bỏ sót cú đấm nhanh |
+| Mỗi vùng cơ thể ghi mã đòn độc lập | Dùng chung tập mã ở cấp võ sĩ và dọn khi đặt lại hiệp. Chỉ ghi nhận đòn trúng hợp lệ |
+| Đối thủ ban đầu chỉ mô phỏng nhịp tấn công | AI chọn mục tiêu, thủ, chuẩn bị đòn, ra đòn và thu tay. Máy và người chơi dùng cùng quy tắc va chạm, tính điểm và kết thúc trận |
+| Hệ thống trận dùng đòn mô phỏng để phát triển độc lập | Kết nối hai võ sĩ qua bridge, đồng bộ thời gian, HP, điểm và kết quả. Giữ cảnh demo riêng để kiểm tra luật trận |
+
+</details>
+
+## Kiểm thử
+
+Từ thư mục gốc, dùng **.NET SDK 8** để kiểm tra luật trận và SQLite trong thư mục tạm. Người chỉ chơi bản Windows không cần cài SDK.
+
+```powershell
+dotnet run --project Tools/RecordsTests/RecordsTests.csproj
+```
+
+Để kiểm tra riêng luật trận trong PowerShell, chạy `.\Tools\Test-Core.ps1`. [Nhật ký kiểm thử lưu trong dự án](Database/Kiem-thu.txt) ghi nhận 24 ca luật trận và 25 ca SQLite đạt trên Linux, cùng 12 ca mô phỏng giao diện. Kết quả đó chưa xác nhận trải nghiệm trên Quest 3 thật.
+
+Trong Editor, chọn cấu hình Windows, chạy **VR Boxing → Integration → Test Integrated Combat** và tìm `INTEGRATION PASS` trong Console. Khi chạy tự động, dùng Unity Editor với `-batchmode -nographics -projectPath <thư_mục_dự_án> -executeMethod VRBoxing.Integration.Editor.IntegratedSmokeChecks.Run`.
+
+<details>
+<summary><strong>Danh sách kiểm tra thủ công cho v2.0</strong></summary>
+
+| Tình huống | Kết quả cần kiểm tra |
+| --- | --- |
+| PC thường và giả lập F2 | Giữ Q, E lần lượt rồi giữ cả hai. Đầu và thân nghiêng đúng bên, chân giữ vị trí. Thả cả hai hoặc giữ đồng thời để về giữa. Thử thêm với WASD, Shift và C |
+| Kéo từng găng | Thử bốn hướng chính và bốn hướng chéo cho mỗi tay. Kéo lên, xuống để đổi độ cao và tầm. Camera đứng yên khi kéo. Mỗi lần thả chỉ ra một đòn |
+| Hai nút chuột | Đổi thứ tự giữ và thả. Nút nhấn sau nhận chuyển động. Thả cả hai để xoay camera. Nhấn R để đặt lại |
+| Hủy thao tác | Giữ Shift khi đang kéo, hoặc nhấn P, thả chuột rồi tiếp tục. Kiểm tra không tự đấm khi trở lại trận hoặc đổi cửa sổ |
+| XR trên PC | Khi chưa nhận đủ hai tay cầm, F3 giữ điều khiển bằng chuột. Khi đã nhận đủ, F3 chuyển qua lại giữa hai nguồn |
+| Va chạm | Thử đủ 11 vùng, cú hụt, đỡ cao và thấp, đấm khi ngồi, một cú đi qua nhiều vùng và găng chạm chính mình. Chỉ cộng điểm một lần cho đòn hợp lệ |
+| Trận đấu | Thử cả ba mức khó. Kiểm tra đếm ngược, AI phản công, chuỗi đòn, nghỉ, hồi máu, tạm dừng, KO, hòa, hết giờ và chơi lại |
+| Hồ sơ | Thử tên tiếng Việt, đổi hồ sơ, kết thúc trận bằng KO và bằng điểm, thoát giữa trận rồi mở lại. Đối chiếu lịch sử từng hiệp và bảng xếp hạng |
+| Giao diện và âm thanh | Đổi kích thước cửa sổ, tắt âm, chỉnh âm nền, chơi lại và thoát. Kiểm tra HUD, âm báo và thiết lập đã lưu |
+| Quest 3 thật | Kiểm tra A/X, bàn phím ảo, độ cao HUD, vị trí và rung đúng tay, mất rồi nhận lại tín hiệu theo dõi, đổi hiệp và đọc ghi SQLite trên thiết bị |
+
+</details>
+
+<details>
+<summary><strong>Kiểm tra riêng phần điều phối trận của Khoa</strong></summary>
+
+Mở **VR Boxing → Khoa → Open Demo Scene** để dùng [KhoaDemo](Assets/VRBoxing/Khoa/Scenes/KhoaDemo.unity). Cảnh này dùng đòn mô phỏng, mỗi hiệp 30 giây, nghỉ 5 giây và giữ máu giữa các hiệp. Tại độ khó Vừa, một lần đánh đối thủ trừ 12 HP và cộng 10 điểm. Một lần bị đánh trừ 10 HP và cộng 10 điểm cho đối thủ.
+
+Thử tạm dừng 5 giây để kiểm tra thời gian, máu và điểm giữ nguyên. Thử cả hai bên cùng gục, hết giờ bằng điểm, chơi lại và về menu nhiều lần. Kiểm tra HUD và âm báo chỉ xuất hiện một lần. Chọn **VR Boxing → Khoa → Build Windows Demo** để xuất riêng cảnh này.
+
+</details>
+
+<details>
+<summary><strong>Ghi chú từ các lần kiểm tra tích hợp trước đây</strong></summary>
+
+Nhóm đã ghi nhận các lần kiểm tra va chạm, chống tính đòn trùng, đỡ, tạm dừng, đặt lại hiệp và AI đánh trúng trong Play Mode. Thiết bị Touch Plus mô phỏng được dùng để kiểm tra liên kết tín hiệu tay trái, tay phải và chọn menu. Các bước này vẫn cần được kiểm tra lại trên phần cứng thật.
+
+Trong một lần đóng gói Android trước đây, Gradle báo `Unable to establish loopback connection` khi chạy từ Unity ở chế độ nền. Nhóm đã chạy Gradle trên dự án Android do Unity xuất, với `jdk.net.unixdomain.tmpdir` trỏ đến một đường dẫn tạm ngắn. Bản APK thử nghiệm đó dùng ARM64 và chữ ký debug. Để thử mã nguồn v2.0, hãy tạo APK từ phiên bản này theo [hướng dẫn Quest 3](#quest-3-và-openxr).
+
+</details>
+
+## Nhật ký thay đổi
+
+### [v2.0 · Điều khiển từng găng và nghiêng né](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v2.0)
+
+- Điều khiển trực tiếp từng găng bằng nút chuột cùng bên. Kéo đa hướng, thay đổi độ cao và tầm theo chiều dọc, rồi thả để đấm. Mỗi tay ghi nhớ tầm riêng trong hiệp.
+- Rê chuột tự do để nhìn quanh. Khi kéo găng, góc nhìn được giữ ổn định. Bỏ bước chọn thiết bị bằng phím số, Tab và chỉnh tầm bằng con lăn.
+- Thêm Q/E để nghiêng né trong cả hai chế độ trên PC. Có thể hủy đòn bằng Shift, đặt lại bằng R và chuyển nguồn điều khiển tay bằng F3 khi có XR.
+- Giữ hồ sơ, lịch sử và bảng xếp hạng SQLite của v1.0. [So sánh mã nguồn hai phiên bản](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/compare/v1.0...v2.0).
+
+### [v1.0 · Đấu với máy và lưu kết quả](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v1.0)
+
+- Đấu ba hiệp với ba mức độ khó, tính sát thương theo vùng và xác định kết quả bằng điểm hoặc KO.
+- Lưu hồ sơ, kết quả từng hiệp, lịch sử và bảng xếp hạng trên thiết bị bằng SQLite.
+- Phiên bản này dùng F2 để giả lập VR. Phím 1 chọn kính, 2 chọn tay trái, 3 chọn tay phải và Tab chuyển lần lượt giữa các thiết bị.
+
+## Nguồn tài nguyên
+
+- Mẫu găng **Boxing gloves for 3D printing** của **ule71** được tách thành hai tay, bỏ phần đỡ in 3D, giảm số đa giác, chỉnh trục, tỷ lệ và màu. Xem [nguồn và giấy phép CC BY 4.0](Assets/VRBoxing/Integration/Models/Resources/VRBoxingModels/BoxingGlove-Credits.txt).
+- Nhân vật và hoạt ảnh dùng tài nguyên [Mixamo](https://www.mixamo.com/). Nhóm giữ các tệp FBX gốc ngoài kho mã công khai.
