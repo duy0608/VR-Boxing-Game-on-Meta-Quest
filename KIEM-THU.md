@@ -12,9 +12,17 @@ Các nhóm đã kiểm tra: đồng hồ và thời gian dư qua nhiều trạng
 
 ## Cảnh BoxingIntegrated
 
-Chọn **VR Boxing → Integration → Test Integrated Combat** khi đã khôi phục model. Bài kiểm tra chạy trong Play Mode, gồm cả chạm găng, trừ máu theo vùng, KO, chơi lại, AI và giả lập VR. Lọc Console theo từ khóa `INTEGRATION PASS`.
+Sau khi khôi phục tài nguyên nhân vật theo [README](README.md), chọn **VR Boxing → Integration → Test Integrated Combat** ở cấu hình Windows. Bài kiểm tra chạy trong Play Mode, gồm cả chạm găng, trừ máu theo vùng, KO, chơi lại, AI và giả lập VR. Lọc Console theo từ khóa `INTEGRATION PASS`.
 
-Để kiểm tra thủ công, bật F2 rồi chuyển giữa 1, 2 và 3. Xác nhận kéo chuột chỉ di chuyển tay đã chọn, giữ phải để xoay, giữ trái để vươn tay. Thử hạ người đỡ, nghiêng né và đặt lại bằng R. Khi trở về chế độ PC, cả hai tay phải hoạt động theo tổ hợp phím PC. Kiểm tra riêng âm nền 0% và tắt toàn bộ âm thanh.
+### Kiểm tra F2 trên PC
+
+1. Tắt F2 và bắt đầu trận. Giữ Q rồi E. Kiểm tra đầu và thân trên nghiêng sang bên tương ứng, chân không trượt ngang. Nhả phím hoặc giữ Q và E cùng lúc để về giữa. Thử lại với Shift, C và khi bước tới. Kiểm tra xoay camera và J/K.
+2. Bật F2. Rê chuột tự do, sau đó giữ chuột trái. Thử lần lượt lên, xuống, trái, phải và bốn đường chéo. Găng trái theo đường rê. Kéo lên làm tăng cả độ cao và tầm. Kéo xuống làm giảm cả hai. Găng phải và camera giữ nguyên. Kiểm tra mỗi lần thả chỉ vung một đòn theo hướng vừa kéo.
+3. Lặp lại với găng phải. Giữ cả hai nút, đổi thứ tự nhấn và thả. Găng của nút nhấn sau nhận thao tác rê, thả nút nào thì găng đó ra đòn. Kiểm tra camera có thể xoay trở lại ngay khi buông cả hai nút. Nhấn R để đặt lại tầm và góc nhìn.
+4. Khi bật F2, thử giữ Q, giữ E, nhả cả hai rồi giữ đồng thời Q và E. Kiểm tra đầu và vùng trúng đòn nghiêng đúng bên, chân đứng tại chỗ và tư thế trở về giữa. Thử kết hợp với kéo găng, WASD, Shift, C và Shift + C. Giữ găng rồi nhấn Shift để hủy. Thả nút và xác nhận không tự đấm.
+5. Khi đang kéo găng, bấm P. Thả chuột và nhấn P để tiếp tục. Không có đòn phát sinh. Thử chuyển cửa sổ khi giữ chuột.
+6. Khi máy không có thiết bị XR, nhấn F3. Kiểm tra thông báo và chuột vẫn hoạt động. Nếu đang chạy phiên XR trên PC và theo dõi đủ hai tay, F3 phải chuyển qua lại giữa tay cầm và chuột.
+7. Tắt F2, thử điều khiển PC, kết thúc trận và kiểm tra lịch sử. Xác nhận thanh âm lượng và tắt âm thanh vẫn dùng được.
 
 ## Các bước kiểm tra thủ công cho demo riêng của Khoa
 

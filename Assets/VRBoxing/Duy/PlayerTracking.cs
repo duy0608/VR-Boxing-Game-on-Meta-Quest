@@ -7,11 +7,30 @@ using VRBoxing.Phung;
 
 namespace VRBoxing.Duy
 {
+    // Both PC and F2 move the head in the local frame without translating
+    // the ring pivot. The humanoid uses the same offset to pose its upper body.
+    internal struct DesktopSlip
+    {
+        internal const float Distance = .18f;
+        private float phase;
+        internal float Amount => phase * (1.5f - .5f * phase * phase);
+        internal float Offset => Amount * Distance;
+        internal float Drop => .023f * Amount * Amount;
+        internal float Roll => -4f * Amount;
+        internal Vector3 SimulatedHead(float crouch) =>
+            new Vector3(Offset, 1.68f - crouch * PlayerTracking.CrouchDrop - Drop, 0f);
+        internal void Step(bool left, bool right, float dt)
+        {
+            float target = left == right ? 0f : left ? -1f : 1f;
+            phase = Mathf.MoveTowards(phase, target, (target == 0f ? 8.5f : 7.5f) * dt);
+        }
+    }
+
     [DefaultExecutionOrder(-200)]
     public sealed class PlayerTracking : MonoBehaviour
     {
         public const string DesktopControlsHint =
-            "J/K đấm theo hướng nhìn · Shift đỡ · C ngồi · C + Shift đỡ thấp\nShift + J/K móc ngang · Shift + J + K móc lên\nWASD di chuyển · Chuột nhìn · Esc tạm dừng";
+            "Q/E nghiêng né · J/K đấm · Shift đỡ · C ngồi · C + Shift đỡ thấp\nShift + J/K móc ngang · Shift + J + K móc lên\nWASD di chuyển · Chuột nhìn · Esc tạm dừng";
         public const string VRControlsHint = "Cần trái di chuyển · Đưa hai tay lên mặt để đỡ\nHạ người để né hoặc đỡ thấp · B hiệu chuẩn ngoài trận\nNhìn vào nút rồi nhấn A/X để chọn";
 
         public InputActionAsset actions;
@@ -54,20 +73,58 @@ namespace VRBoxing.Duy
         private float leftTime = -1f, rightTime = -1f;
         private float yaw, pitch, lowAim, stride, moving, guardBlend, crouchBlend;
         private bool mouseCaptured;
+        private DesktopSlip desktopSlip;
+        internal float SlipAmount => desktopSlip.Amount;
+        internal Vector3 SlipOffset => transform.right * desktopSlip.Offset;
         private BoxingSimulator simulator;
         public bool Simulating => simulator != null;
         public int SimTarget => simulator?.Selected ?? 0;
 
+        public int SimLeftSwings => simulator?.LeftSwings ?? 0;
+        public int SimRightSwings => simulator?.RightSwings ?? 0;
+        public int SimRange => simulator?.RangeCm ?? 0;
+        private float inputNoticeUntil;
+        internal string InputNotice => Time.unscaledTime < inputNoticeUntil ? inputNotice : null;
+        private string inputNotice;
+        private void Notice(string text)
+        {
+            inputNotice = text;
+            inputNoticeUntil = Time.unscaledTime + 2.5f;
+        }
+
         public void ToggleSimulation()
         {
-            if (IsXR() && simulator == null) return;
+            if (Application.platform == RuntimePlatform.Android) return;
             if (simulator != null) { simulator.Dispose(); simulator = null; }
-            else simulator = new BoxingSimulator();
+            else
+            {
+                simulator = new BoxingSimulator(IsXR());
+                pitch = 0f;
+            }
+            inputNoticeUntil = 0f;
+            desktopSlip = default;
             CancelDesktopPunches();
             leftPunch.ResetSampling();
             rightPunch.ResetSampling();
             guardBlend = crouchBlend = 0f;
             player.SetDefending(false, false);
+        }
+
+        // F3 switches only the hands. Do not abandon mouse input if no live
+        // controllers are providing poses. F2 remains the desktop mode toggle.
+        private void SelectInput(bool xr, Keyboard keys)
+        {
+            if (Simulating && simulator.UsesHeadset != xr) ToggleSimulation();
+            if (Application.platform == RuntimePlatform.Android || !HasFocus || keys == null) return;
+            if (!xr && keys.f2Key.wasPressedThisFrame) { ToggleSimulation(); return; }
+            if (!keys.f3Key.wasPressedThisFrame || (!xr && !Simulating)) return;
+            if (Simulating && (!xr || !leftPose.Tracked || !rightPose.Tracked))
+            {
+                Notice("Chưa nhận đủ hai tay cầm XR    •    Vẫn dùng chuột");
+                return;
+            }
+            ToggleSimulation();
+            Notice(Simulating ? "Điều khiển bằng chuột" : "Điều khiển bằng tay cầm XR");
         }
         private Punch leftStrike, rightStrike;
         private HandSide? pendingHook;
@@ -131,6 +188,7 @@ namespace VRBoxing.Duy
 
         private void OnDisable()
         {
+            desktopSlip = default;
             Application.onBeforeRender -= RefreshRenderedHead;
             player.matchBridge.resetHealthRequested.RemoveListener(ResetPreview);
             tracking.Disable();
@@ -172,28 +230,55 @@ namespace VRBoxing.Duy
             bool xr = IsXR();
             bool headTracked, leftTracked, rightTracked;
             var keys = Keyboard.current;
-            if ((xr && Simulating) || (!xr && HasFocus && keys != null && keys.f2Key.wasPressedThisFrame))
-                ToggleSimulation();
+            SelectInput(xr, keys);
+            if (xr) desktopSlip = default;
             if (xr || Simulating)
             {
                 Vector2 simulatedMove = Vector2.zero;
+                if (Simulating || (xr && keys != null && Application.platform != RuntimePlatform.Android))
+                {
+                    var phase = match.Match.Phase;
+                    if (keys != null && HasFocus && phase != MatchPhase.Menu && phase != MatchPhase.Finished &&
+                        (keys.pKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame))
+                        match.TogglePause();
+                }
                 if (Simulating)
                 {
-                    if (keys != null && keys.escapeKey.wasPressedThisFrame) match.TogglePause();
-                    bool active = player.CanFight && HasFocus;
+                    bool liveHead = simulator.UsesHeadset;
+                    bool valid = !liveHead || headPose.Apply(head);
+                    bool active = player.CanFight && !match.Match.IsPaused && HasFocus && valid;
                     bool captured = mouseCaptured && Cursor.lockState == CursorLockMode.Locked;
                     CaptureMouse(active && Mouse.current != null);
+                    if (!active) simulator.Cancel();
                     if (!match.Match.IsPaused)
                     {
+                        float previousYaw = yaw;
+                        if (!liveHead)
+                        {
+                            if (active && keys != null && keys.rKey.wasPressedThisFrame)
+                                desktopSlip = default;
+                            else UpdateSlip(active ? keys : null, Time.unscaledDeltaTime);
+                        }
                         simulatedMove = simulator.Tick(active ? keys : null, active && captured ? Mouse.current : null,
-                            ref yaw, ref pitch);
-                        transform.rotation = startRotation * Quaternion.Euler(0f, yaw, 0f);
+                            ref yaw, ref pitch, desktopSlip, head, leftAnchor, rightAnchor);
+                        if (liveHead)
+                        {
+                            float turn = Mathf.DeltaAngle(previousYaw, yaw);
+                            if (turn != 0f) transform.RotateAround(head.position, Vector3.up, turn);
+                        }
+                        else transform.rotation = startRotation * Quaternion.Euler(0f, yaw, 0f);
                     }
+                    headTracked = liveHead ? valid : headPose.Apply(head);
+                    leftTracked = liveHead ? valid : leftPose.Apply(leftAnchor);
+                    rightTracked = liveHead ? valid : rightPose.Apply(rightAnchor);
                 }
-                else CaptureMouse(false);
-                headTracked = headPose.Apply(head);
-                leftTracked = leftPose.Apply(leftAnchor);
-                rightTracked = rightPose.Apply(rightAnchor);
+                else
+                {
+                    CaptureMouse(false);
+                    headTracked = headPose.Apply(head);
+                    leftTracked = leftPose.Apply(leftAnchor);
+                    rightTracked = rightPose.Apply(rightAnchor);
+                }
                 if (Simulating && bodyPose != null && headTracked)
                 {
                     bodyPose.ConstrainHand(leftAnchor, -1f, simulator.Reach(1));
@@ -204,7 +289,10 @@ namespace VRBoxing.Duy
                 float height = head.position.y - transform.position.y;
                 crouchBlend = headTracked
                     ? Mathf.InverseLerp(.20f, .48f, calibrator.PlayerHeight - height) : 0f;
-                bool guard = headTracked && leftTracked && rightTracked && InGuard(leftAnchor) && InGuard(rightAnchor);
+                bool guard = headTracked && leftTracked && rightTracked &&
+                    (Simulating ? simulator.Guarding : InGuard(leftAnchor) && InGuard(rightAnchor));
+                if (Simulating && simulator.UsesHeadset && keys != null && keys.cKey.isPressed && player.CanFight)
+                    crouchBlend = 1f;
                 player.SetDefending(guard, crouchBlend > .6f);
                 Vector2 input = headTracked && stickMove != null ? stickMove.ReadValue<Vector2>() : Vector2.zero;
                 Move(Simulating ? simulatedMove : input, head.forward, head.position, player.CanFight && headTracked,
@@ -230,7 +318,7 @@ namespace VRBoxing.Duy
             {
                 headHitBox.transform.position = head.position;
                 Vector3 facing = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-                bodyHitBox.transform.SetPositionAndRotation(head.position + Vector3.down * Mathf.Lerp(.46f, .34f, crouchBlend),
+                bodyHitBox.transform.SetPositionAndRotation(head.position - SlipOffset * .4f + Vector3.down * Mathf.Lerp(.46f, .34f, crouchBlend),
                     facing.sqrMagnitude > .001f ? Quaternion.LookRotation(facing) : transform.rotation);
             }
             PlaceDesktopArm(leftPunch.glove, leftForearm, leftUpperArm, -1f, !xr);
@@ -289,6 +377,11 @@ namespace VRBoxing.Duy
                 position.z > .06f && position.z < .5f;
         }
 
+        private void UpdateSlip(Keyboard keys, float delta)
+        {
+            desktopSlip.Step(keys != null && keys.qKey.isPressed, keys != null && keys.eKey.isPressed, delta);
+        }
+
         private void UpdateDesktopPose()
         {
             Keyboard keys = Keyboard.current;
@@ -309,6 +402,7 @@ namespace VRBoxing.Duy
             if (match != null && match.Match.IsPaused) return;
             float delta = Time.unscaledDeltaTime;
             bool hasInput = canFight && HasFocus && keys != null;
+            UpdateSlip(hasInput ? keys : null, delta);
             bool crouching = hasInput && keys.cKey.isPressed;
             bool guard = hasInput && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
             crouchBlend = Mathf.MoveTowards(crouchBlend, crouching ? 1f : 0f, delta * 3.5f);
@@ -332,9 +426,10 @@ namespace VRBoxing.Duy
             // Ease into a deeper squat only while aiming at the floor on desktop.
             lowAim = Mathf.MoveTowards(lowAim, Mathf.InverseLerp(24f, 58f, pitch), delta * 5f);
             float drop = Mathf.SmoothStep(0f, CrouchDrop + .31f * Mathf.SmoothStep(0f, 1f, lowAim), crouchBlend);
-            head.localPosition = new Vector3(sway, 1.68f + bob + breathe - guardBlend * .055f - drop,
+            head.localPosition = new Vector3(sway + desktopSlip.Offset,
+                1.68f + bob + breathe - guardBlend * .055f - drop - desktopSlip.Drop,
                 -.025f * player.GuardImpact);
-            head.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            head.localRotation = Quaternion.Euler(pitch, 0f, desktopSlip.Roll);
             AnimateHand(leftAnchor, -1f, ref leftTime, leftStrike, delta);
             AnimateHand(rightAnchor, 1f, ref rightTime, rightStrike, delta);
         }
@@ -572,6 +667,7 @@ namespace VRBoxing.Duy
         private void ResetDesktopPosition()
         {
             if (IsXR()) return;
+            desktopSlip = default;
             yaw = pitch = lowAim = 0f;
             transform.SetPositionAndRotation(startPosition, startRotation);
         }
@@ -598,9 +694,11 @@ namespace VRBoxing.Duy
                 tracked = map.FindAction(prefix + "Tracked", true);
             }
 
+            internal bool Tracked => tracked.IsPressed() && position.controls.Count != 0 && rotation.controls.Count != 0;
+
             public bool Apply(Transform target)
             {
-                if (!tracked.IsPressed() || position.controls.Count == 0 || rotation.controls.Count == 0) return false;
+                if (!Tracked) return false;
                 target.SetLocalPositionAndRotation(position.ReadValue<Vector3>(), rotation.ReadValue<Quaternion>());
                 return true;
             }

@@ -24,6 +24,7 @@ namespace VRBoxing.Integration.Editor
         private static EnemyAI ai;
         private static HitBox head, body, playerHead, playerBody;
         private static Glove glove;
+        private static Vector3 dragStart, slipPivot, slipHead;
         private static Vector3 enemySpawn, playerHeadStart, playerBodyStart, bodyAtRoundStart;
         private static int stage, frame, scoreAfterPunch;
         private static double deadline;
@@ -487,16 +488,16 @@ namespace VRBoxing.Integration.Editor
                     Require(controls.Simulating && InputSystem.devices.Count(d => d.layout == "BoxingPoseDevice") == 3 &&
                         controls.leftAnchor.localPosition.x < -.1f && controls.rightAnchor.localPosition.x > .1f &&
                         controls.head.localPosition.y > 1.6f, "Three virtual devices supply the tracked poses");
-                    QueueKeys(Key.Digit2, Key.C, Key.LeftShift);
+                    QueueKeys(Key.C, Key.LeftShift);
                     break;
                 case 26:
-                    Require(controls.SimTarget == 1 && player.IsLowGuard && enemy.CurrentHealth == enemy.MaxHealth,
+                    Require(controls.SimTarget == 0 && player.IsLowGuard && enemy.CurrentHealth == enemy.MaxHealth,
                         "Simulator crouches and guards without an accidental punch");
-                    QueueKeys(Key.Tab);
+                    QueueKeys();
                     break;
                 case 27:
-                    Require(controls.SimTarget == 2 && !player.IsLowGuard && enemy.CurrentHealth == enemy.MaxHealth,
-                        "Switch hands without hitting");
+                    Require(controls.SimTarget == 0 && !player.IsLowGuard && enemy.CurrentHealth == enemy.MaxHealth,
+                        "Release guard without hitting");
                     QueueKeys(Key.J);
                     break;
                 case 28:
@@ -511,42 +512,118 @@ namespace VRBoxing.Integration.Editor
                         audio.GetComponents<AudioSource>().Any(s => s.loop && s.clip != null && s.clip.channels == 2) &&
                         Resources.LoadAll<AudioClip>("RingAudio").Length == 18,
                         "Bell, stereo arena and combat samples loaded");
-                    InputSystem.QueueStateEvent(testMouse, new MouseState { delta = new Vector2(-80, 76) });
-                    QueueKeys();
-                    break;
-                case 30:
-                    Require(controls.rightAnchor.localPosition.x < .12f && controls.rightAnchor.localPosition.y > 1.54f &&
-                        controls.leftAnchor.localPosition.x < -.15f, "Mouse moves only the selected hand");
-                    InputSystem.QueueStateEvent(testMouse, new MouseState { delta = new Vector2(45, 0) }.WithButton(MouseButton.Right));
-                    QueueKeys();
-                    break;
-                case 31:
-                    Require(controls.rightAnchor.localRotation.eulerAngles.y < 30f,
-                        "Right mouse drag rotates the selected wrist");
                     scoreAfterPunch = manager.Match.PlayerScore;
+                    playerHeadStart = controls.head.forward;
                     InputSystem.QueueStateEvent(testMouse, new MouseState().WithButton(MouseButton.Left));
                     QueueKeys();
                     break;
-                case 32:
-                    Require(manager.Match.PlayerScore > scoreAfterPunch, "Manual mouse extension connects");
-                    scoreAfterPunch = manager.Match.PlayerScore;
+                case 30:
+                    Require(controls.SimTarget == 1 && manager.Match.PlayerScore == scoreAfterPunch,
+                        "Left press captures only the left glove, without hitting");
+                    dragStart = controls.head.InverseTransformPoint(controls.leftAnchor.position);
+                    InputSystem.QueueStateEvent(testMouse, new MouseState { delta = new Vector2(50, 58) }.WithButton(MouseButton.Left));
+                    QueueKeys();
+                    break;
+                case 31:
+                    Vector3 upper = controls.head.InverseTransformPoint(controls.leftAnchor.position);
+                    Require(upper.x > dragStart.x + .015f && upper.y > dragStart.y + .025f &&
+                        upper.z > dragStart.z && controls.rightAnchor.localPosition.x > .15f &&
+                        controls.SimRange > 68 && Vector3.Angle(playerHeadStart, controls.head.forward) < .5f &&
+                        manager.Match.PlayerScore == scoreAfterPunch, "Left diagonal raises the glove and increases reach with a steady camera");
                     InputSystem.QueueStateEvent(testMouse, new MouseState());
-                    QueueKeys(Key.R);
+                    QueueKeys();
+                    break;
+                case 32:
+                    Require(controls.SimLeftSwings == 2 && controls.SimRightSwings == 1, "Release throws one left punch");
+                    InputSystem.QueueStateEvent(testMouse, new MouseState().WithButton(MouseButton.Right));
+                    QueueKeys();
                     break;
                 case 33:
-                    InputSystem.QueueStateEvent(testMouse, new MouseState { delta = new Vector2(100, -35) });
-                    QueueKeys(Key.E);
+                    Require(controls.SimTarget == 2 && controls.SimRange == 68 && controls.SimRightSwings == 1,
+                        "Right press has independent reach");
+                    dragStart = controls.head.InverseTransformPoint(controls.rightAnchor.position);
+                    InputSystem.QueueStateEvent(testMouse, new MouseState { delta = new Vector2(-55, -64) }.WithButton(MouseButton.Right));
+                    QueueKeys();
                     break;
                 case 34:
-                    Require(controls.SimTarget == 0 && controls.head.localPosition.x > .1f &&
-                        controls.head.localRotation.eulerAngles.x > 2f && manager.Match.PlayerScore == scoreAfterPunch,
-                        "Looking and leaning do not count as a punch");
-                    QueueKeys(Key.F2);
+                    Vector3 lower = controls.head.InverseTransformPoint(controls.rightAnchor.position);
+                    Require(lower.x < dragStart.x - .015f && lower.y < dragStart.y - .025f && lower.z < dragStart.z &&
+                        controls.SimRange < 68 && Vector3.Angle(playerHeadStart, controls.head.forward) < .5f,
+                        "Right diagonal lowers the glove and shortens reach with a steady camera");
+                    InputSystem.QueueStateEvent(testMouse, new MouseState());
+                    QueueKeys();
                     break;
                 case 35:
+                    Require(controls.SimRightSwings == 2 && controls.SimLeftSwings == 2, "Right release uses the right hand");
+                    playerHeadStart = controls.head.forward;
+                    InputSystem.QueueStateEvent(testMouse, new MouseState { delta = new Vector2(85, 62) });
+                    QueueKeys();
+                    break;
+                case 36:
+                    Require(controls.SimTarget == 0 && Vector3.Angle(playerHeadStart, controls.head.forward) > 5f &&
+                        controls.head.forward.y > .05f, "Free mouse turns and tilts the camera");
+                    QueueKeys(Key.P);
+                    break;
+                case 37:
+                    Require(manager.Match.IsPaused, "P pauses in F2");
+                    QueueKeys();
+                    break;
+                case 38:
+                    QueueKeys(Key.P);
+                    break;
+                case 39:
+                    Require(!manager.Match.IsPaused && controls.SimLeftSwings == 2 && controls.SimRightSwings == 2,
+                        "P resumes without a phantom swing");
+                    QueueKeys(Key.F3);
+                    break;
+                case 40:
+                    Require(controls.Simulating, "No controller available, mouse remains active");
+                    slipPivot = controls.transform.position;
+                    slipHead = controls.headHitBox.transform.position;
+                    QueueKeys(Key.Q);
+                    break;
+                case 41:
+                    Require(controls.Simulating && controls.head.localPosition.x < -.14f &&
+                        Vector3.Dot(controls.headHitBox.transform.position - slipHead, controls.transform.right) < -.06f &&
+                        Vector3.Distance(controls.transform.position, slipPivot) < .01f,
+                        "F2 Q moves the head hitbox left without stepping");
+                    QueueKeys(Key.E, Key.C, Key.LeftShift);
+                    break;
+                case 42:
+                    Require(controls.head.localPosition.x > .14f && player.IsLowGuard &&
+                        Vector3.Dot(controls.headHitBox.transform.position - slipHead, controls.transform.right) > .06f &&
+                        Vector3.Distance(controls.transform.position, slipPivot) < .01f,
+                        "F2 E moves the head hitbox right during low guard");
+                    QueueKeys();
+                    break;
+                case 43:
+                    Require(Mathf.Abs(controls.head.localPosition.x) < .02f && !player.IsLowGuard &&
+                        controls.SimLeftSwings == 2 && controls.SimRightSwings == 2,
+                        "F2 recentres without throwing a punch");
+                    QueueKeys(Key.F2);
+                    break;
+                case 44:
                     Require(!controls.Simulating && !InputSystem.devices.Any(d => d.layout == "BoxingPoseDevice"),
                         "Leaving simulation removes all virtual devices");
-                    Debug.Log("INTEGRATION PASS: simulated HMD, low guard, independent hand hits, mouse drag, wrist, extension, head movement, cleanup and audio");
+                    slipPivot = controls.transform.position;
+                    slipHead = controls.headHitBox.transform.position;
+                    QueueKeys(Key.Q);
+                    break;
+                case 45:
+                    Require(controls.head.localPosition.x < -.14f &&
+                        Vector3.Dot(controls.headHitBox.transform.position - slipHead, controls.transform.right) < -.06f &&
+                        Vector3.Distance(slipPivot, controls.transform.position) < .01f, "Desktop Q slips left in place");
+                    QueueKeys(Key.E, Key.C, Key.LeftShift);
+                    break;
+                case 46:
+                    Require(controls.head.localPosition.x > .14f && player.IsLowGuard &&
+                        Vector3.Dot(controls.headHitBox.transform.position - slipHead, controls.transform.right) > .06f &&
+                        Vector3.Distance(slipPivot, controls.transform.position) < .01f, "Desktop E slips right with low guard");
+                    QueueKeys();
+                    break;
+                case 47:
+                    Require(Mathf.Abs(controls.head.localPosition.x) < .02f && !player.IsLowGuard, "Release centres the head");
+                    Debug.Log("INTEGRATION PASS: PC and F2 slips, F2 diagonal drags, depth, release, look, pause and cleanup");
                     Finish(0);
                     break;
             }

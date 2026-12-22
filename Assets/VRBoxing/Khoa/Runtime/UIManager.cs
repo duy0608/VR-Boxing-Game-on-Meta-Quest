@@ -319,18 +319,29 @@ namespace VRBoxing.Khoa
             bool inMenu = m.Phase == MatchPhase.Menu;
             RefreshRecords(inMenu);
             hud.SetActive(!inMenu);
-            const string guide = "WASD    Di chuyển      •      Chuột    Nhìn\n\nJ / K hoặc chuột trái / phải    Đấm\n\nShift    Đỡ      •      C    Hạ người\n\nShift + J / K    Móc ngang\n\nShift + J + K    Móc lên";
+            const string guide = "WASD di chuyển    •    Rê chuột để nhìn\nQ / E nghiêng né trái / phải\nJ / K hoặc chuột trái / phải để đấm\nShift đỡ    •    C hạ người\nShift + J / K móc ngang\nShift + J + K móc lên    •    Esc tạm dừng";
             bool sim = tracking != null && tracking.Simulating;
             modeLabel.transform.parent.gameObject.SetActive(!IsWorldSpace && tracking != null);
             modeLabel.text = sim ? "F2    GIẢ LẬP VR  •  BẬT" : "F2    BẬT GIẢ LẬP VR";
             modeLabel.color = sim ? Ice : Color.white;
             arenaLabel.text = matchAudio == null ? "" : "NỀN VÕ ĐÀI    " + matchAudio.ArenaLevel + "%";
-            deviceLabel.transform.parent.gameObject.SetActive(sim && m.CombatEnabled);
-            if (sim) deviceLabel.text = tracking.SimTarget == 0
-                ? "GIẢ LẬP VR     1  KÍNH     •     2  Tay trái     3  Tay phải     •     R  Đặt lại"
-                : (tracking.SimTarget == 1 ? "TAY TRÁI" : "TAY PHẢI") + "     •     Giữ trái  Vươn tay     Phải  Xoay     Lăn  Độ sâu     1  Kính";
-            const string simGuide = "1  Kính    2  Tay trái    3  Tay phải\nTab  Đổi    Q / E  Né    R  Đặt lại\n\nChuột  Nhìn hoặc di chuyển tay\nGiữ trái  Vươn tay    Giữ phải  Xoay\nCon lăn  Đưa tay ra / vào\n\nWASD  Di chuyển    C  Hạ người\nJ / K  Đấm    Shift  Đỡ    F2  Tắt giả lập";
-            string controls = IsWorldSpace ? VRBoxing.Duy.PlayerTracking.VRControlsHint : sim ? simGuide : guide;
+            string notice = tracking == null ? null : tracking.InputNotice;
+            deviceLabel.transform.parent.gameObject.SetActive((sim || notice != null) && m.CombatEnabled);
+            if (notice != null) deviceLabel.text = notice;
+            else if (sim)
+            {
+                if (tracking.SimTarget == 0)
+                    deviceLabel.text = IsWorldSpace ? "Giữ nút trái / phải để chọn găng    •    Thả để đấm" :
+                        "Q / E nghiêng né    •    Rê chuột để nhìn    •    Giữ trái / phải để chọn găng";
+                else
+                    deviceLabel.text = (tracking.SimTarget == 1 ? "TAY TRÁI" : "TAY PHẢI") +
+                        "   •   " + tracking.SimRange + " cm   •   Kéo theo hướng đấm   •   Thả để đấm";
+            }
+            const string simGuide = "Rê chuột để xoay góc nhìn\nGiữ nút trái / phải, kéo găng mọi hướng\nKéo lên cao và xa, kéo xuống thấp và gần\nThả để đấm   •   WASD đi   •   Q/E nghiêng né\nShift đỡ    •    C né    •    P tạm dừng\nF3 đổi giữa chuột và tay cầm XR";
+            string controls = sim ? (IsWorldSpace ? simGuide.Replace("Rê chuột để xoay góc nhìn", "Xoay đầu để nhìn quanh") : simGuide)
+                : IsWorldSpace ? VRBoxing.Duy.PlayerTracking.VRControlsHint : guide;
+            if (notice != null && (inMenu || m.IsPaused)) controls = notice + "\n" + controls;
+            pauseHint.text = sim ? "P   TẠM DỪNG" : "ESC   TẠM DỪNG";
             menuHint.text = demo != null ? "Thử giao đấu bằng các nút trên màn hình." : controls;
             desktopHint.text = controls;
             pauseCard.SetActive(m.IsPaused && demo == null);

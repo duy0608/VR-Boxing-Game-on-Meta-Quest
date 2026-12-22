@@ -22,14 +22,17 @@ namespace VRBoxing.Duy
 
     internal sealed class BoxingSimulator : System.IDisposable
     {
-        private readonly InputDevice[] devices = new InputDevice[3];
-        private readonly Vector3[] offsets = new Vector3[3], angles = new Vector3[3], hands = new Vector3[3];
-        private readonly float[] extendUntil = new float[3];
-        private readonly bool[] moving = new bool[3];
-        private float crouch, cover, lean;
-        public float Reach(int i) => Mathf.InverseLerp(.36f, .68f, hands[i].z);
-        public int Selected { get; private set; }
-        public bool Moving(int index) => moving[index];
+        private readonly InputDevice[] devices;
+        private readonly MouseBoxing controls = new MouseBoxing();
+        private float crouch, cover;
+        public bool UsesHeadset { get; }
+        public float Reach(int i) => controls.Hand(i).Extension;
+        public int Selected => controls.Selected;
+        public int RangeCm => Selected == 0 ? 0 : Mathf.RoundToInt(controls.Hand(Selected).Range * 100f);
+        public bool Moving(int index) => controls.Hand(index).Extending;
+        public int LeftSwings => controls.Left.Swings;
+        public int RightSwings => controls.Right.Swings;
+        public bool Guarding => controls.Guarding;
 
         public static void Bind(InputActionMap map)
         {
@@ -46,16 +49,18 @@ namespace VRBoxing.Duy
             Add("Right", "RightHand");
         }
 
-        public BoxingSimulator()
+        public BoxingSimulator(bool usesHeadset)
         {
+            UsesHeadset = usesHeadset;
+            // With a live headset the real pose map must remain unambiguous.
+            // Only the standalone F2 simulator needs three virtual devices.
+            devices = new InputDevice[usesHeadset ? 0 : 3];
             for (int i = 0; i < devices.Length; i++)
             {
                 devices[i] = InputSystem.AddDevice<BoxingPoseDevice>();
                 InputSystem.SetDeviceUsage(devices[i], i == 0 ? "Head" : i == 1 ? "LeftHand" : "RightHand");
             }
             Reset();
-            Send(0, Vector3.up * 1.68f, Quaternion.identity);
-            for (int i = 1; i <= 2; i++) Send(i, Vector3.up * 1.68f + Rest(i), Quaternion.identity);
         }
 
         public void Dispose()
@@ -64,20 +69,13 @@ namespace VRBoxing.Duy
                 if (device.added) InputSystem.RemoveDevice(device);
         }
 
-        private static Vector3 Rest(int i) => new Vector3(i == 1 ? -.195f : .195f, -.19f, .29f);
-
         public void Reset()
         {
-            Selected = 0;
-            crouch = cover = lean = 0f;
-            for (int i = 0; i < 3; i++)
-            {
-                offsets[i] = angles[i] = Vector3.zero;
-                hands[i] = Rest(i);
-                extendUntil[i] = 0f;
-                moving[i] = false;
-            }
+            crouch = cover = 0f;
+            controls.Reset();
         }
+
+        public void Cancel() => controls.Cancel();
 
         private void Send(int i, Vector3 position, Quaternion rotation)
         {
@@ -85,65 +83,188 @@ namespace VRBoxing.Duy
             InputState.Change(devices[i], ref state);
         }
 
-        public Vector2 Tick(Keyboard keys, Mouse mouse, ref float yaw, ref float pitch)
+        public Vector2 Tick(Keyboard keys, Mouse mouse, ref float yaw, ref float pitch,
+            DesktopSlip slip, Transform eye, Transform left, Transform right)
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = Mathf.Min(.08f, Time.unscaledDeltaTime);
             if (keys != null)
             {
                 if (keys.rKey.wasPressedThisFrame) { Reset(); pitch = yaw = 0f; }
-                if (keys.tabKey.wasPressedThisFrame) Selected = (Selected + 1) % 3;
-                if (keys.digit1Key.wasPressedThisFrame) Selected = 0;
-                if (keys.digit2Key.wasPressedThisFrame) Selected = 1;
-                if (keys.digit3Key.wasPressedThisFrame) Selected = 2;
-                if (keys.jKey.wasPressedThisFrame) extendUntil[1] = Time.unscaledTime + .16f;
-                if (keys.kKey.wasPressedThisFrame) extendUntil[2] = Time.unscaledTime + .16f;
-            }
-            Vector2 delta = mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
-            if (Selected == 0)
-            {
-                yaw = Mathf.Repeat(yaw + delta.x * .14f + 180f, 360f) - 180f;
-                pitch = Mathf.Clamp(pitch - delta.y * .14f, -65f, 65f);
-                if (mouse != null && mouse.leftButton.wasPressedThisFrame) extendUntil[1] = Time.unscaledTime + .16f;
-                if (mouse != null && mouse.rightButton.wasPressedThisFrame) extendUntil[2] = Time.unscaledTime + .16f;
-            }
-            else if (mouse != null)
-            {
-                if (mouse.rightButton.isPressed) angles[Selected] += new Vector3(-delta.y, delta.x, 0f) * .36f;
-                else offsets[Selected] += new Vector3(delta.x, delta.y, 0f) * .002f;
-                offsets[Selected].z += Mathf.Clamp(mouse.scroll.ReadValue().y, -1f, 1f) * .06f;
-                Vector3 p = Rest(Selected) + offsets[Selected];
-                p.x = Mathf.Clamp(p.x, -.56f, .56f);
-                p.y = Mathf.Clamp(p.y, -.72f, .28f);
-                p.z = Mathf.Clamp(p.z, .11f, .68f);
-                offsets[Selected] = p - Rest(Selected);
+                yaw = MouseBoxing.Rotate(yaw, keys.leftArrowKey.isPressed, keys.rightArrowKey.isPressed, dt);
             }
 
-            bool guard = keys != null && keys.shiftKey.isPressed;
-            cover = Mathf.MoveTowards(cover, guard ? 1f : 0f, dt * 6f);
+            bool guard = keys != null && (keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed);
+            // Losing capture is not a release gesture. In particular, Unity
+            // can unlock the cursor on Esc before the pause callback.
+            if (mouse == null && (keys == null || controls.Left.Held || controls.Right.Held))
+                controls.Cancel();
+            Vector2 look = controls.Step(dt, guard,
+                mouse != null && mouse.leftButton.wasPressedThisFrame,
+                mouse != null && mouse.rightButton.wasPressedThisFrame,
+                mouse != null && mouse.leftButton.isPressed,
+                mouse != null && mouse.rightButton.isPressed,
+                mouse == null ? Vector2.zero : mouse.delta.ReadValue(),
+                keys != null && keys.jKey.wasPressedThisFrame, keys != null && keys.kKey.wasPressedThisFrame);
+            // The real headset owns the view when a live XR session is active.
+            if (!UsesHeadset && !(keys != null && keys.rKey.wasPressedThisFrame))
+                MouseBoxing.Look(look, ref yaw, ref pitch);
+            cover = Mathf.MoveTowards(cover, guard ? 1f : 0f, dt * 7f);
             crouch = Mathf.MoveTowards(crouch, keys != null && keys.cKey.isPressed ? 1f : 0f, dt * 3.5f);
-            float shift = keys == null ? 0f : keys.eKey.ReadValue() - keys.qKey.ReadValue();
-            lean = Mathf.MoveTowards(lean, shift * .16f, dt * .88f);
-            Vector3 head = Vector3.right * lean + Vector3.up * (1.68f - crouch * (PlayerTracking.CrouchDrop + .31f * Mathf.InverseLerp(24f, 58f, pitch)));
-            Quaternion view = Quaternion.Euler(pitch, 0f, 0f);
-            Send(0, head, view);
+            // Keep the eye, both gloves and the humanoid on one slip pose.
+            Vector3 head = slip.SimulatedHead(crouch);
+            Quaternion view = Quaternion.Euler(pitch, 0f, slip.Roll);
+            if (!UsesHeadset) Send(0, head, view);
             for (int i = 1; i <= 2; i++)
             {
                 float side = i == 1 ? -1f : 1f;
-                bool jab = Time.unscaledTime < extendUntil[i];
-                bool push = i == Selected && mouse != null && mouse.leftButton.isPressed;
-                Vector3 target = Vector3.Lerp(Rest(i) + offsets[i], new Vector3(side * .168f, -.064f, .32f), cover);
-                if (push) target.z = .68f;
-                if (jab) target = new Vector3(side * .025f, -.025f, .68f);
-                target = Vector3.ClampMagnitude(target, .73f);
-                Vector3 previous = hands[i];
-                hands[i] = Vector3.MoveTowards(previous, target, dt * (jab || push ? 5.2f : 3.65f));
-                moving[i] = jab || push || (i == Selected && cover == 0f && hands[i] != previous);
-                Quaternion pose = Quaternion.Euler(-25f - cover * 34f, -side * 10f, -side * 10f);
-                pose = Quaternion.Slerp(pose, Quaternion.identity, Reach(i));
-                Send(i, head + view * hands[i], view * pose * Quaternion.Euler(angles[i]));
+                var hand = controls.Hand(i);
+                var palm = Vector3.Lerp(hand.Position, new Vector3(side * .168f, -.064f, .32f), cover);
+                Quaternion rotation = Quaternion.Slerp(Quaternion.Euler(-25f - cover * 34f, -side * 10f, -side * 10f),
+                    Quaternion.identity, hand.Extension);
+                if (UsesHeadset)
+                    (i == 1 ? left : right).SetPositionAndRotation(eye.position + eye.rotation * palm, eye.rotation * rotation);
+                else Send(i, head + view * palm, view * rotation);
             }
             return keys == null ? Vector2.zero : new Vector2(keys.dKey.ReadValue() - keys.aKey.ReadValue(),
                 keys.wKey.ReadValue() - keys.sKey.ReadValue());
+        }
+    }
+
+    // Unpressed mouse movement looks around. Each button owns one glove.
+    // Each hand keeps its own aim, reach and strike/retraction phase.
+    internal sealed class MouseBoxing
+    {
+        internal sealed class GloveMotion
+        {
+            private readonly float side;
+            private Vector2 aim, strikeAim, queuedAim;
+            private float travel, shotRange, queuedRange;
+            private bool returning, pending;
+            internal bool Held { get; private set; }
+            internal bool Extending { get; private set; }
+            internal int Swings { get; private set; }
+            internal float Range { get; private set; }
+            internal Vector3 Position { get; private set; }
+            internal float Extension => Mathf.InverseLerp(.36f, .68f, Position.z);
+            internal GloveMotion(float sign) { side = sign; Reset(); }
+            private Vector3 Rest => new Vector3(.195f * side, -.19f, .29f);
+
+            internal void Reset()
+            {
+                Range = .68f;
+                Swings = 0;
+                Position = Rest;
+                Cancel();
+            }
+
+            internal void Cancel()
+            {
+                Held = Extending = returning = pending = false;
+                aim = strikeAim = queuedAim = Vector2.zero;
+                travel = 0f;
+            }
+
+            internal void Begin()
+            {
+                Held = true;
+                aim = Vector2.zero;
+            }
+
+            internal void Drag(Vector2 delta)
+            {
+                if (!Held) return;
+                // Both screen axes steer the glove. Preserve the per-hand
+                // depth adjustment on Y, even when the vertical aim saturates.
+                aim.x = Mathf.Clamp(aim.x + delta.x * .0019f, -.275f, .275f);
+                aim.y = Mathf.Clamp(aim.y + delta.y * .0020f, -.295f, .22f);
+                Range = Mathf.Clamp(Range + delta.y * .0014f, .53f, .81f);
+            }
+
+            internal void Animate(float dt, bool heldNow, bool hotkey)
+            {
+                Extending = false;
+                bool released = Held && !heldNow;
+                if (released || (hotkey && !Held))
+                {
+                    if (!pending)
+                    {
+                        queuedAim = released ? aim : Vector2.zero;
+                        queuedRange = Range;
+                        pending = true;
+                    }
+                    Held = false;
+                }
+                if (pending && !returning && travel <= 0f)
+                {
+                    pending = false;
+                    strikeAim = queuedAim;
+                    shotRange = queuedRange;
+                    travel = .16f;
+                    Swings++;
+                }
+                if (travel > 0f)
+                {
+                    var target = new Vector3(side * .025f + strikeAim.x, -.025f + strikeAim.y, shotRange);
+                    Vector3 previous = Position;
+                    Position = Vector3.MoveTowards(previous, Vector3.ClampMagnitude(target, .83f), dt * 5.2f);
+                    Extending = Position.z > previous.z + .00001f;
+                    travel -= dt;
+                    if (travel <= 0f) returning = true;
+                    return;
+                }
+                var rest = Rest;
+                if (Held)
+                {
+                    // Work in view-relative coordinates: a vertical drag
+                    // must not slide the fist sideways as its depth changes.
+                    rest.z = .34f + (Range - .68f) * .45f;
+                    rest.x = rest.z * (side * .49f + Mathf.Clamp(aim.x * 1.70f, -.44f, .44f));
+                    rest.y = rest.z * (-.155f + aim.y * 1.35f);
+                }
+                Position = Vector3.MoveTowards(Position, rest, dt * (returning ? 3.65f : 2.3f));
+                if (returning && (Position - rest).sqrMagnitude < .00001f) returning = false;
+            }
+        }
+
+        internal readonly GloveMotion Left = new GloveMotion(-1f), Right = new GloveMotion(1f);
+        // 0 = camera, 1 = left, 2 = right. The newest press owns a two-button drag.
+        internal int Selected { get; private set; }
+        internal bool Guarding { get; private set; }
+        internal GloveMotion Hand(int i) => i == 1 ? Left : Right;
+        internal static float Rotate(float yaw, bool left, bool right, float delta) =>
+            Mathf.Repeat(yaw + ((right ? 1 : 0) - (left ? 1 : 0)) * 100f * delta + 180f, 360f) - 180f;
+
+        internal static void Look(Vector2 motion, ref float yaw, ref float pitch)
+        {
+            if (motion == Vector2.zero) return;
+            const float sensitivity = .14f;
+            yaw = Mathf.Repeat(yaw + Mathf.Clamp(motion.x * sensitivity, -30f, 30f) + 180f, 360f) - 180f;
+            pitch = Mathf.Clamp(pitch - Mathf.Clamp(motion.y * sensitivity, -24f, 24f), -45f, 50f);
+        }
+
+        internal void Reset() { Left.Reset(); Right.Reset(); Guarding = false; Selected = 0; }
+        internal void Cancel() { Left.Cancel(); Right.Cancel(); Guarding = false; Selected = 0; }
+
+        // Return only the motion belonging to the camera. In particular the last
+        // delta of a drag must affect the punch and never flick the camera.
+        internal Vector2 Step(float dt, bool guard, bool downL, bool downR, bool heldL, bool heldR,
+            Vector2 delta, bool jabL = false, bool jabR = false)
+        {
+            bool gesture = Left.Held || Right.Held || downL || downR || heldL || heldR;
+            if (guard) { Cancel(); jabL = jabR = downL = downR = false; }
+            Guarding = guard;
+            if (downL) { Left.Begin(); Selected = 1; }
+            if (downR) { Right.Begin(); Selected = 2; }
+
+            // Ignore the press frame: its delta may predate the click.
+            if (Selected != 0 && !downL && !downR)
+                Hand(Selected).Drag(delta);
+
+            Left.Animate(dt, heldL, jabL);
+            Right.Animate(dt, heldR, jabR);
+            if (!Left.Held) Selected = Right.Held ? 2 : 0;
+            else if (!Right.Held) Selected = 1;
+            return gesture ? Vector2.zero : delta;
         }
     }
 }

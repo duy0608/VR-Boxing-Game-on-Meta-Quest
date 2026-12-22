@@ -148,7 +148,8 @@ namespace VRBoxing.Integration
             Vector3 forward = Vector3.ProjectOnPlane(tracking.head.forward, Vector3.up);
             if (forward.sqrMagnitude > .01f)
                 facing = Quaternion.Slerp(facing, Quaternion.LookRotation(forward), 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
-            Vector3 floor = tracking.head.position;
+            // Keep feet at the ring pivot while the head slips to one side.
+            Vector3 floor = tracking.head.position - tracking.SlipOffset;
             floor.y = tracking.transform.position.y;
             transform.SetPositionAndRotation(floor, facing);
         }
@@ -168,6 +169,15 @@ namespace VRBoxing.Integration
                 + transform.forward * (.085f * lean - .12f - .13f * tracking.CrouchWeight);
             animator.bodyRotation = Quaternion.AngleAxis(4f * lean + 10f * tracking.CrouchWeight, transform.right)
                 * animator.bodyRotation;
+
+            if (Mathf.Abs(tracking.SlipAmount) > .0001f)
+            {
+                // The fitted head and chest hitboxes are children of these bones.
+                // Shift the hips slightly, then lean the torso toward the camera.
+                animator.bodyPosition += tracking.SlipOffset * .36f;
+                animator.bodyRotation = Quaternion.AngleAxis(-11f * tracking.SlipAmount, tracking.transform.forward)
+                    * animator.bodyRotation;
+            }
 
             PlaceHand(AvatarIKGoal.LeftHand, AvatarIKHint.LeftElbow, leftHand, leftWrist, tracking.leftPunch.glove, -1f, tracking.LeftTracked);
             PlaceHand(AvatarIKGoal.RightHand, AvatarIKHint.RightElbow, rightHand, rightWrist, tracking.rightPunch.glove, 1f, tracking.RightTracked);
