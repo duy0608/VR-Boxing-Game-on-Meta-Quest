@@ -295,6 +295,9 @@ Trong một lần đóng gói Android trước đây, Gradle báo `Unable to est
 
 </details>
 
+## Video demo
+https://youtu.be/eiswt6RK0b8
+
 ## Nhật ký thay đổi
 
 ### [v2.0 · Điều khiển từng găng và nghiêng né](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v2.0)
