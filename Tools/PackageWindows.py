@@ -104,3 +104,7 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     package(args.base,args.assembly,args.output)
+    readme = (Path(__file__).resolve().parents[1] / 'README.md').read_text(encoding='utf-8')
+    notes = readme.split('## Nhật ký thay đổi', 1)[1].split('### [v2.0', 1)[0].strip()
+    require(notes.startswith('### v3.0') and 'Ximi-VR-Boxing.exe' in notes, 'Missing v3.0 release notes')
+    (args.output / 'CHANGELOG.md').write_text(notes + '\n', encoding='utf-8')

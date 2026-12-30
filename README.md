@@ -1,44 +1,56 @@
-# Ximi VR Boxing · Thể lực, Google và PvP 1v1
+# Ximi-VR-Boxing v3.0
 
-Bản thử nghiệm của **Nhóm 10 · Ximi**, phát triển từ v2.0 trên nhánh `feature/stamina-google-pvp`. Chơi với AI ngay trong Unity hoặc mở máy chủ trên một máy trong nhóm để ghép cặp đấu 1v1. Trên Windows có thể thử cả hai chế độ bằng bàn phím, chuột và F2.
+**Nhóm 10 · Ximi** | Game boxing góc nhìn thứ nhất trên Unity. Đấu với AI ngoại tuyến hoặc ghép trận 1v1 qua Internet. Có thể chơi trên Windows bằng bàn phím, chuột và chế độ giả lập VR (F2).
 
-**Dùng đúng bản game.** Tệp EXE ở mục Releases v2.0 chưa có các tính năng mới. Nếu đang dùng gói dự án riêng đã có nhân vật và hoạt ảnh, giải nén ra thư mục mới và thực hiện các bước dưới đây. Nếu tải mã từ GitHub, hãy [khôi phục model](#khôi-phục-nhân-vật-trước-khi-mở-editor) trước khi mở Editor.
+**[Tải game Windows x64](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/download/v3.0/Ximi-VR-Boxing-v3.0-Windows-x64.zip)** · [Bản phát hành v3.0](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v3.0) · [Điều khiển](#điều-khiển) · [Thể lực](#thể-lực) · [Luật đấu](#luật-đấu) · [SQLite](#dữ-liệu-sqlite) · [Unity](#mở-bằng-unity) · [Quest](#quest-3-và-openxr) · [Kiểm thử](#kiểm-thử)
 
-[Thử trên một máy](#thử-trên-một-máy) · [Hai máy cùng LAN](#hai-máy-cùng-lan) · [Google](#đăng-nhập-google) · [Thể lực](#thể-lực) · [Điều khiển](#điều-khiển) · [Luật đấu](#luật-đấu) · [SQLite](#dữ-liệu-sqlite) · [Unity](#mở-bằng-unity) · [Quest](#quest-3-và-openxr) · [Kiểm thử](#kiểm-thử)
+## Chơi PvP qua Internet
+
+1. Cả hai người cùng tải **bản Windows x64 v3.0**, giải nén toàn bộ vào thư mục mới và mở `Ximi-VR-Boxing.exe`. Giữ nguyên thư mục `Ximi-VR-Boxing_Data` bên cạnh tệp chạy.
+2. Chọn **PVP / GOOGLE**. Game tự kết nối đến Ximi Online trên Render. Hai máy có thể dùng hai mạng Wi-Fi khác nhau. Người chơi chỉ cần Internet và trình duyệt.
+3. Bấm **ĐĂNG NHẬP GOOGLE** một lần. Nếu máy chủ đang khởi động, game sẽ thử kết nối lại và mở trình duyệt khi sẵn sàng. Nếu hết thời gian chờ, chọn **THỬ LẠI**.
+4. Chọn tài khoản Google trong trình duyệt. Quay lại game, nhập mã **6 số** từ trang Ximi trong **90 giây** rồi bấm **XÁC NHẬN**. Giữ kín mã này.
+5. Hai người dùng hai tài khoản khác nhau và cùng bấm **TÌM TRẬN • GOOGLE**. Máy chủ ghép người theo thứ tự vào hàng chờ. Khi đủ hai người, trận đấu bắt đầu sau 3 giây.
+
+**Mở thẳng phòng chờ trên Windows.** Trong thuộc tính shortcut, thêm một dấu cách và `-ximi-online` sau đường dẫn tệp EXE. Ví dụ `"D:\Games\Ximi-VR-Boxing\Ximi-VR-Boxing.exe" -ximi-online`. Mở bình thường vẫn vào menu chính để chọn AI hoặc PvP.
+
+**Tập ngoại tuyến và phát triển.** Chọn **ĐẤU VỚI AI** để chơi một mình. Muốn tập với bạn trong mạng riêng, xem [thử trên một máy](#thử-trên-một-máy) hoặc [hai máy cùng LAN](#hai-máy-cùng-lan). Trong phòng tập, chọn **TRỰC TUYẾN** để về Render. Đăng xuất trước khi đổi máy chủ nếu đang có phiên Google. Nếu mở mã nguồn công khai bằng Unity, hãy [khôi phục model](#khôi-phục-nhân-vật-trước-khi-mở-editor) trước khi mở Editor.
 
 ## Thử trên một máy
 
 1. Thêm thư mục **Ximi-VR-Boxing** trong Unity Hub và mở bằng **6000.3.28f1**. Chọn Windows, mở **VR Boxing → Integration → Open Integrated Scene**. Nhấn **Play** rồi chọn **ĐẤU VỚI AI** để thử thể lực. Chế độ này hoạt động ngoại tuyến.
 2. Để thử PvP, dừng Play, chọn **VR Boxing → Integration → Build Integrated Windows**. Có thể đóng Editor và chạy [Build-Windows.cmd](Tools/Build-Windows.cmd) nếu Unity nằm ở đường dẫn mặc định của Hub. Với thư mục khác, đặt biến `UNITY_EDITOR` trỏ tới `Unity.exe` hoặc dùng menu Unity.
 3. Máy chạy máy chủ cần **Python 3.11 trở lên**. Chạy [Start-Local.cmd](Server/Start-Local.cmd). Lần đầu cần Internet để tạo môi trường riêng và cài thư viện. Giữ cửa sổ này mở. Kiểm tra [trạng thái máy chủ](http://127.0.0.1:8787/health) trên máy đó, tìm chữ `Ximi`.
-4. Chạy [Play-Two.cmd](Tools/Play-Two.cmd) để mở hai cửa sổ của bản vừa build. Cũng có thể mở một bản EXE và một phiên Play trong Editor. Đặt hai tên võ sĩ khác nhau để dễ đối chiếu. Trong mỗi cửa sổ chọn **PVP / GOOGLE → MÁY NÀY → TÌM TRẬN • KHÁCH LAN**. Sau khi ghép, cả hai bắt đầu đếm ngược 3 giây.
+4. Chạy [Play-Two.cmd](Tools/Play-Two.cmd) để mở hai cửa sổ của bản vừa build. Cũng có thể mở một bản EXE và một phiên Play trong Editor. Đặt hai tên võ sĩ khác nhau để dễ đối chiếu. Trong mỗi cửa sổ chọn **PVP / GOOGLE → TẬP LAN → MÁY NÀY → TÌM TRẬN • KHÁCH LAN**. Sau khi ghép, cả hai bắt đầu đếm ngược 3 giây.
 5. Dùng **Alt + Tab** để chuyển cửa sổ. Bàn phím và chuột điều khiển cửa sổ đang được chọn. Thử tiến một bước bằng **W**, nhắm vào đầu và nhấn **J**. Đối chiếu hai thanh máu, điểm số và thể lực giữa hai cửa sổ. Dùng hai máy để hai người có thể di chuyển và đánh cùng lúc.
 
-Chỉ mở **một** máy chủ cho mỗi nhóm. Nếu muốn đổi chế độ, đóng máy chủ cũ bằng **Ctrl + C**, mở tệp tương ứng và bấm **KẾT NỐI** trong game.
+Chỉ mở **một** máy chủ cho mỗi nhóm. Nếu muốn đổi chế độ, đóng máy chủ cũ bằng **Ctrl + C**, mở tệp tương ứng và chọn lại **MÁY NÀY** hoặc **DÁN ĐỊA CHỈ** trong phòng tập.
 
 ## Hai máy cùng LAN
 
 | Máy | Thao tác |
 | --- | --- |
-| A · chủ phòng | Mở [Start-LAN.cmd](Server/Start-LAN.cmd) thay cho Start-Local. Xem IPv4 của Wi-Fi hoặc Ethernet đang dùng, ví dụ `192.168.1.20`. Mở game và chọn **PVP / GOOGLE → MÁY NÀY**. |
-| B · người chơi | Chép toàn bộ thư mục `Builds/Integrated-Windows` từ máy A. Mở `VRBoxing-Integrated.exe`, sao chép IPv4 của A rồi chọn **PVP / GOOGLE → DÁN ĐỊA CHỈ**. Game tự thêm cổng và đường dẫn `/ws`. Máy B chỉ cần game. |
+| A · chủ phòng | Mở [Start-LAN.cmd](Server/Start-LAN.cmd) thay cho Start-Local. Xem IPv4 của Wi-Fi hoặc Ethernet đang dùng, ví dụ `192.168.1.20`. Mở game và chọn **PVP / GOOGLE → TẬP LAN → MÁY NÀY**. |
+| B · người chơi | Chép toàn bộ thư mục `Builds/Integrated-Windows` từ máy A. Mở `Ximi-VR-Boxing.exe`, sao chép IPv4 của A rồi chọn **PVP / GOOGLE → TẬP LAN → DÁN ĐỊA CHỈ**. Game tự thêm cổng và đường dẫn `/ws`. Máy B chỉ cần game. |
 | Cả hai | Chờ **ĐÃ KẾT NỐI**, cùng chọn **TÌM TRẬN • KHÁCH LAN**. Có thể thử F2, nghiêng Q/E, đỡ Shift và đỡ thấp C + Shift. |
 
 **Nếu kết nối lỗi**, từ B thử mở `http://192.168.1.20:8787/health` với IP thực của A. Kiểm tra hai máy cùng mạng, Wi-Fi cho phép các thiết bị kết nối với nhau và tường lửa trên A cho phép Python nhận TCP 8787 trong mạng riêng. Địa chỉ `127.0.0.1` luôn trỏ về chính máy đang thao tác. Chế độ khách dùng WebSocket không mã hóa và chỉ dành cho LAN tin cậy. Không chuyển tiếp cổng 8787 ra Internet.
 
 ## Đăng nhập Google
 
+**Máy chủ trực tuyến của nhóm.** Bản v3.0 dùng cố định `wss://ximi-vr-boxing.onrender.com/ws` trong [ArenaRouting.cs](Assets/VRBoxing/Khoa/Core/ArenaRouting.cs). Máy chủ dùng `PUBLIC_ORIGIN=https://ximi-vr-boxing.onrender.com` và URI chuyển hướng `https://ximi-vr-boxing.onrender.com/oauth/google/callback`. Các khóa OAuth chỉ đặt trên máy chủ. Nếu thay tên miền, nhóm cần cập nhật cả máy chủ, Google Cloud và bản game.
+
+### Thử OAuth cục bộ cho nhà phát triển
+
 Chế độ khách đủ để demo hai máy. Để thử tài khoản Google thật trên máy chủ cục bộ, dùng trình duyệt của **chính máy chạy server và game**, có Internet.
 
 1. Trong [Google Cloud Console](https://console.cloud.google.com/auth/clients), tạo hoặc chọn dự án, cấu hình màn hình đồng ý của Google Auth Platform và thêm người thử nếu dự án đang ở chế độ Testing.
 2. Tạo OAuth client loại **Web application**. Trong **Authorized redirect URIs**, đăng ký chính xác `http://localhost:8787/oauth/google/callback`. Không thêm dấu gạch chéo cuối. Xem [hướng dẫn OAuth cho ứng dụng web của Google](https://developers.google.com/identity/protocols/oauth2/web-server).
 3. Chạy [Start-Google.cmd](Server/Start-Google.cmd) rồi nhập **Client ID** và **Client Secret** ở cửa sổ máy chủ. Phần nhập Secret được ẩn. Có thể đặt sẵn hai biến môi trường `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` chỉ cho tiến trình server. Không đặt chúng trong Unity, tệp CMD, ảnh chụp, Git hoặc ZIP.
-4. Trong game chọn **PVP / GOOGLE → MÁY NÀY → ĐĂNG NHẬP GOOGLE**, chọn tài khoản trong trình duyệt. Trở lại đúng cửa sổ game, bấm 6 số vừa hiện trên trình duyệt và **XÁC NHẬN** trong 90 giây. Mã này do Ximi tạo cho phiên ghép. Không chia sẻ mã. Có thể bấm **ĐĂNG XUẤT** ngay tại phòng chờ.
+4. Trong game chọn **PVP / GOOGLE → TẬP LAN → MÁY NÀY → ĐĂNG NHẬP GOOGLE**, chọn tài khoản trong trình duyệt. Trở lại đúng cửa sổ game, bấm 6 số vừa hiện trên trình duyệt và **XÁC NHẬN** trong 90 giây. Mã này do Ximi tạo cho phiên ghép. Không chia sẻ mã. Có thể bấm **ĐĂNG XUẤT** ngay tại phòng chờ.
 5. Để thử ghép trận bằng Google trên một máy, đăng nhập **hai tài khoản khác nhau** ở hai cửa sổ, rồi cùng chọn **TÌM TRẬN • GOOGLE**. Khách và người đã xác minh nằm ở hai hàng chờ riêng. Một tài khoản chỉ được có một lượt tìm trận hoặc một trận đang diễn ra.
 
 [login.py](Server/login.py) xử lý mã ủy quyền và kiểm tra chữ ký ID token, nhà phát hành, thời hạn, đối tượng nhận và nonce. Unity nhận tên hiển thị của chính người chơi. Đối thủ thấy bí danh võ sĩ. Phiên Google chỉ tồn tại trong bộ nhớ đến khi đăng xuất hoặc ngắt kết nối. Tài khoản không đồng bộ lịch sử SQLite giữa các máy.
-
-**Google trên các máy khác nhau** cần máy chủ có HTTPS/WSS. Khi đã có tên miền, đặt `PUBLIC_ORIGIN=https://ten-mien-cua-nhom`, đổi URI trong Google thành `https://ten-mien-cua-nhom/oauth/google/callback`, cấu hình hai biến Google và chạy `python server.py --public` trong thư mục Server. Dùng reverse proxy TLS chuyển `/ws` (WebSocket) và `/oauth/google/callback` về `127.0.0.1:8787`, tránh ghi chuỗi truy vấn OAuth vào log. Trong game dán `wss://ten-mien-cua-nhom/ws`. Chế độ này từ chối khách. Nhóm chưa cần hạ tầng này để thử LAN.
 
 ## Thể lực
 
@@ -127,6 +139,8 @@ Thông số cơ bản lấy từ [EnemyAI.cs](Assets/VRBoxing/Phung/EnemyAI.cs).
 
 ## Dữ liệu SQLite
 
+**Nâng cấp từ bản cũ trên Windows.** Khi chưa có tệp mới, game tìm lại cơ sở dữ liệu trong thư mục sản phẩm `Khoa-VR-Boxing` cũ và tiếp tục dùng tệp đó tại chỗ. Hãy giữ thư mục cũ trong LocalLow. Bạn có thể cần nhập lại tên võ sĩ trước đây để xem đúng hồ sơ.
+
 Game tạo `Application.persistentDataPath/Ximi/VRBoxing_Ximi.db` trên thiết bị khi dùng hồ sơ hoặc mở bảng xếp hạng lần đầu. Không cần cài máy chủ cơ sở dữ liệu. Tên võ sĩ được chuẩn hóa Unicode, bỏ khoảng trắng thừa và so khớp không phân biệt chữ hoa, chữ thường. `PlayerPrefs` ghi nhớ hồ sơ gần nhất và kỷ lục chung cũ.
 
 | Bảng hoặc khung nhìn | Nội dung |
@@ -180,7 +194,7 @@ Kho công khai giữ cấu hình nhập của Unity trong các tệp `.meta`. Nh
 
 1. Trong Unity Hub, thêm thư mục gốc của dự án và đợi Unity nhập xong các gói. Chọn **File → Build Profiles → Windows**.
 2. Mở **VR Boxing → Integration → Open Integrated Scene**, nhấn **Play** và bấm vào tab **Game**. Dùng **F2** để thử hai găng bằng chuột ngay trong Unity.
-3. Chọn **VR Boxing → Integration → Build Integrated Windows** để xuất `Builds/Integrated-Windows/VRBoxing-Integrated.exe`. Khi gửi game, nén toàn bộ thư mục `Integrated-Windows`.
+3. Chọn **VR Boxing → Integration → Build Integrated Windows** để xuất `Builds/Integrated-Windows/Ximi-VR-Boxing.exe`. Khi gửi game, nén toàn bộ thư mục `Integrated-Windows`.
 4. Để đóng gói mã nguồn cho nhóm, chạy `.\Tools\Package-Project.ps1` bằng PowerShell từ thư mục gốc. Script tạo `Ximi-VR-Boxing-Project.zip` bên cạnh thư mục dự án. Gói này chứa cả thư mục `Assets` trên máy. Hãy kiểm tra tài nguyên riêng trước khi chia sẻ công khai.
 
 ## Quest 3 và OpenXR
@@ -294,6 +308,8 @@ Khi đổi Animator, đối chiếu giá trị `CombatState` với `EnemyAI.Stat
 
 ## Kiểm thử
 
+[GitHub Actions](.github/workflows/arena-checks.yml) chạy kiểm thử luật trận, thể lực, địa chỉ kết nối, SQLite, máy chủ và hai máy khách C#. Sau đó, máy Windows mở gói phát hành để kiểm tra tiêu đề, phiên bản, menu và địa chỉ mặc định. Bước kiểm tra trực tuyến chỉ đọc phản hồi khởi tạo WebSocket, không đăng nhập tài khoản Google. Nếu dịch vụ tạm ngừng, bước này ghi cảnh báo.
+
 Khi đã mở một trong các tệp Start trên Windows, chạy từ thư mục gốc của dự án trong PowerShell với .NET SDK 8.
 
 ```powershell
@@ -363,11 +379,17 @@ https://youtu.be/eiswt6RK0b8
 
 ## Nhật ký thay đổi
 
-### Nhánh thử nghiệm · Thể lực, đăng nhập và đấu đối kháng
+### v3.0 · PvP trực tuyến, Google và thể lực
 
-- Thêm thể lực và giới hạn tốc độ ra đòn cho người chơi, AI và PvP.
-- Thêm phòng chờ khách LAN, đăng nhập Google qua trình duyệt, ghép trận 1v1 và xử lý mất kết nối.
-- Thêm công cụ chạy thử trên Windows, máy chủ Python và kiểm thử tự động trên nhánh tính năng.
+**Chơi trên Windows x64** bằng cách tải `Ximi-VR-Boxing-v3.0-Windows-x64.zip`, giải nén toàn bộ rồi mở `Ximi-VR-Boxing.exe`. Mỗi máy chọn **PVP / GOOGLE → ĐĂNG NHẬP GOOGLE**, nhập mã 6 số từ trình duyệt, bấm **XÁC NHẬN → TÌM TRẬN • GOOGLE**. Hai người dùng hai tài khoản Google khác nhau.
+
+- Kết nối tự động đến Ximi Online trên Render và thử lại khi máy chủ đang khởi động. Người chơi có thể dùng hai mạng Internet khác nhau.
+- Ghép trận 1v1, đồng bộ vị trí, đòn đánh, máu, điểm và thể lực. Giữ chế độ tập qua LAN và đấu với AI ngoại tuyến.
+- Thêm thanh thể lực cho người chơi và đối thủ. Mỗi loại đòn có chi phí riêng, kể cả khi đấm hụt.
+- Đổi tiêu đề cửa sổ và tệp chạy thành Ximi-VR-Boxing. Thêm tùy chọn `-ximi-online` để mở thẳng phòng chờ.
+- Tiếp tục dùng dữ liệu SQLite ở thư mục sản phẩm cũ khi chưa có cơ sở dữ liệu mới.
+
+Gói Windows dùng Unity Player và tài nguyên đã đóng gói của v2.0 cùng mã C# biên dịch lại từ v3.0 và thông tin sản phẩm mới. Gói mã nguồn công khai không kèm model và hoạt ảnh gốc. [So sánh v2.0 với v3.0](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/compare/v2.0...v3.0).
 
 ### [v2.0 · Điều khiển từng găng và nghiêng né](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v2.0)
 

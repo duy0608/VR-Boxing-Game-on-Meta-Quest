@@ -73,3 +73,27 @@ jobs:
       - name: Launch the game and check the title and menu
         shell: pwsh
         run: ./Tools/SmokeWindows.ps1 -Online
+
+  # Only the transition from the reviewed v2 main commit can publish v3.0.
+  publish:
+    needs: windows
+    if: github.repository == 'duy0608/VR-Boxing-Game-on-Meta-Quest' && github.ref == 'refs/heads/main' && github.event.before == '9e4b591d5210b262a7e31051863bce61f90a286f'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ximi-Windows-x64
+          path: dist
+      - name: Publish the tested build for the merged commit
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          gh release create v3.0 Ximi-VR-Boxing-v3.0-Windows-x64.zip SHA256SUMS.txt CHANGELOG.md \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Ximi-VR-Boxing v3.0 · PvP Online, Google và thể lực" --notes-file CHANGELOG.md --latest
