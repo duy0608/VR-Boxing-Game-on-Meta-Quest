@@ -72,4 +72,4 @@ jobs:
           path: dist
       - name: Launch the game and check the title and menu
         shell: pwsh
-        run: ./Tools/SmokeWindows.ps1
+        run: ./Tools/SmokeWindows.ps1 -Online

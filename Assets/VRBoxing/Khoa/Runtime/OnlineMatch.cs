@@ -227,6 +227,7 @@ namespace VRBoxing.Khoa
                     Connected = true;
                     Guests = !Cloud && p.guests;
                     Google = p.google && (Cloud || new Uri(Endpoint).IsLoopback);
+                    if (Cloud) Debug.Log($"Ximi Online | protocol {p.version} | Google {Google}");
                     Status = Guests ? "Sẵn sàng tập PvP. Hai người cần chọn cùng loại tài khoản." :
                         Google ? "Hãy đăng nhập Google để đấu trực tuyến." : "Máy chủ chưa bật đăng nhập Google.";
                     bool requestLogin = loginOnConnect;

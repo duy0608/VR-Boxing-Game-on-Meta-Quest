@@ -76,7 +76,17 @@ namespace VRBoxing.Khoa
             foreach (var fighter in FindObjectsByType<Fighter>(FindObjectsSortMode.None))
                 if (fighter.matchBridge.side == FighterSide.Player) player = fighter;
             Refresh();
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-ximi-online") >= 0)
+                OpenOnlineLobby();
+#endif
             Debug.Log($"Ximi menu ready | {Application.productName} | {Application.version} | {Net.Endpoint}");
+        }
+
+        private void OpenOnlineLobby()
+        {
+            Net.Open();
+            dirty = true;
         }
 
         private void Update()
@@ -207,7 +217,7 @@ namespace VRBoxing.Khoa
             MakeButton(menu.transform, "BẢNG XẾP HẠNG", 560, 435, 452, 58, ShowRanks, RecordBlue);
             MakeButton(menu.transform, "ĐẤU VỚI AI", 88, 508, 406, 76, StartNamedMatch, new Color(.06f,.37f,.77f));
             mainOnline = MakeButton(menu.transform, "PVP  /  GOOGLE", 560,508,452,76,
-                () => { Net.Open(); dirty = true; }, Jade).GetComponentInChildren<Text>();
+                OpenOnlineLobby, Jade).GetComponentInChildren<Text>();
             Readable(mainOnline,16);
             Button sound = MakeButton(menu.transform, "", 88, 668, 406, 43, ToggleSound);
             muteText = sound.GetComponentInChildren<Text>();
