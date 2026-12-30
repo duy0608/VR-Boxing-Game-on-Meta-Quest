@@ -9,12 +9,20 @@ namespace VRBoxing.Khoa
     [Serializable]
     internal sealed class ArenaPacket
     {
-        public string type, room, alias, name, message, code, url;
-        public bool guest, guests, google, tired, otherTired, blocked, otherBlocked;
-        public int version, seq, ack, round, phase, hp, otherHp, score, otherScore;
-        public int hand, kind, guard, zone, otherZone;
-        public float yaw, seconds, energy, otherEnergy;
-        public Vector3 root, head, left, right, mine;
+        public string type, room, alias, code;
+        public int seq, round, hand, kind, guard;
+        public bool guest;
+        public float yaw;
+        public Vector3 root, head, left, right;
+
+        // Receive-only fields are populated by Unity JsonUtility when reading the server frame.
+        public string name = "", message = "", url = "";
+        public bool guests = false, google = false, tired = false, otherTired = false;
+        public bool blocked = false, otherBlocked = false;
+        public int version = 0, ack = 0, phase = 0, hp = 0, otherHp = 0;
+        public int score = 0, otherScore = 0, zone = 0, otherZone = 0;
+        public float seconds = 0f, energy = 0f, otherEnergy = 0f;
+        public Vector3 mine = default;
     }
 
     // One connection owns one account and at most one queue ticket/room.
