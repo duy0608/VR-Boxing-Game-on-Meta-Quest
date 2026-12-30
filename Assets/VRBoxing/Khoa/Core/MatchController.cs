@@ -87,7 +87,9 @@ namespace VRBoxing.Khoa
                     !ko ? FinishReason.Points : result == 0 ? FinishReason.DoubleKnockout : FinishReason.Knockout);
                 return;
             }
-            SetPhase(next);
+            // One bell per transition, even though health and clock arrive at 30 Hz.
+            if (Phase != next) SetPhase(next);
+            else Notify();
             if (enteringFight) RoundStarted?.Invoke(round);
         }
 

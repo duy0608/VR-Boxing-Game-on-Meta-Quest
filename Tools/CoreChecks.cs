@@ -152,7 +152,10 @@ namespace VRBoxing.Khoa.Checks
                 m.RoundReset += delegate {rounds++;};
                 m.MatchFinished += delegate {ends++;};
                 m.StartMatch(new MatchSettings{RoundSeconds=45});
+                int bells=0;
+                m.PhaseChanged += delegate(MatchPhase phase) { if (phase==MatchPhase.Fighting) bells++; };
                 m.ImportArena(2,1,44,100,84,10,0); True(m.CombatEnabled); Near(m.TimeLeft,44);
+                m.ImportArena(2,1,43.9f,100,84,10,0); Equal(bells,1); Near(m.TimeLeft,43.9f);
                 m.ImportArena(3,1,8,100,84,10,0); True(!m.CombatEnabled);
                 m.ImportArena(1,2,3,100,100,10,0); Equal(rounds,1); Near(m.EnemyHealth,100);
                 m.ImportArena(2,2,20,16,22,20,10);

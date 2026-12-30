@@ -55,6 +55,16 @@ class Rules(unittest.TestCase):
         self.assertEqual((self.duel.phase,self.duel.round),(FINISHED,3))
         self.assertEqual(self.duel.snapshot(1)['otherScore'],10)
 
+    def test_both_sides_and_heavy_strikes(self):
+        for i in (0,1):
+            msg=pose("a",1,hand=1,kind=i+1)
+            msg["right"]=pack((0,1.36,.91),0)
+            self.duel.input(i,msg,4)
+        self.duel.tick(4.01)
+        self.assertEqual((self.a.energy,self.b.energy),(75,70))
+        self.assertEqual((self.a.hp,self.b.hp),(77,80))
+        self.assertEqual(self.duel.snapshot(1)["otherHp"],self.a.hp)
+
     def test_block_and_dedupe(self):
         self.duel.input(1,pose('a',1,guard=1),4)
         self.duel.input(0,pose('a',1,0,.88),4)
@@ -139,6 +149,10 @@ class Network(unittest.IsolatedAsyncioTestCase):
         return a['room']
 
     async def test_two_client_match(self):
+        async with asyncio.timeout(9):
+            await self.play_and_disconnect()
+
+    async def play_and_disconnect(self):
         room=await self.pair()
         await self.a.send_json(pose(room,1,0,.9))
         for ws in (self.a,self.b):
@@ -157,6 +171,21 @@ class Network(unittest.IsolatedAsyncioTestCase):
         await receive(self.b,'left')
         await self.b.send_json(dict(type='join',guest=True))
         await receive(self.b,'queued')
+
+    async def test_four_guests_get_two_isolated_rooms(self):
+        r1=await self.pair()
+        c,d=await self.connect(),await self.connect()
+        await c.send_json(dict(type='join',guest=True))
+        await receive(c,'queued')
+        await d.send_json(dict(type='join',guest=True))
+        r2=(await receive(c,'matched'))['room']
+        self.assertNotEqual(r1,r2)
+        self.assertEqual((await receive(d,'matched'))['room'],r2)
+        await self.a.send_json(dict(type='leave'))
+        await receive(self.b,'left')
+        self.assertEqual((await receive(c,'frame'))['room'],r2)
+        await d.send_json(dict(type='leave'))
+        await receive(c,'left')
 
     async def test_cancel_and_no_ghost(self):
         await self.a.send_json(dict(type='join',guest=True))
@@ -195,6 +224,24 @@ class Network(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await receive(self.b,'account'))['name'],'')
         await self.b.send_json(dict(type='join',guest=True))
         await receive(self.b,'queued')
+
+    async def test_two_unique_google_players_with_mock_provider(self):
+        self.google.exchange=AsyncMock(side_effect=[('account1','A'),('account2','B')])
+        for ws in (self.a,self.b):
+            await ws.send_json(dict(type='login'))
+            url=(await receive(ws,'authorize'))['url']
+            state=parse_qs(urlparse(url).query)['state'][0]
+            page=await self.client.get('/oauth/google/callback?state='+state+'&code=test')
+            code=(await page.text()).split('là ')[1][:6]
+            await receive(ws,'pin')
+            await ws.send_json(dict(type='verify',code=code))
+            await receive(ws,'account')
+        await self.a.send_json(dict(type='join',guest=False,alias="One"))
+        await receive(self.a,'queued')
+        await self.b.send_json(dict(type='join',guest=False,alias="Two"))
+        match1,match2=await receive(self.a,'matched'),await receive(self.b,'matched')
+        self.assertEqual(match1['room'],match2['room'])
+        self.assertEqual((match1['alias'],match2['alias']),("Two","One"))
 
     async def test_invalid_state_no_guest_fallback(self):
         self.assertEqual((await self.client.get('/oauth/google/callback?state=bogus')).status,400)
