@@ -23,11 +23,26 @@ namespace VRBoxing.Khoa
         public MatchController Match { get; private set; }
         internal MatchRecorder Records { get; private set; }
         public int BestScore { get; private set; }
+        public readonly Stamina Blue = new Stamina(), Red = new Stamina();
+        internal OnlineMatch Online { get; private set; }
+        internal bool InDuel => Online != null && Online.InMatch;
+        private static float Cost(VRBoxing.Duy.StrikeKind kind) =>
+            kind == VRBoxing.Duy.StrikeKind.Hook ? Stamina.Hook :
+            kind == VRBoxing.Duy.StrikeKind.Uppercut ? Stamina.Uppercut : Stamina.Jab;
+
+        internal bool CommitSwing(VRBoxing.Duy.Punch punch)
+        {
+            if (!CombatEnabled) return false;
+            var bar = punch.Attacker.side == FighterSide.Player ? Blue : Red;
+            if (!bar.TrySpend(Cost(punch.Kind))) return false;
+            if (InDuel) Online.Strike(punch);
+            Swing?.Invoke(punch);
+            return true;
+        }
         public bool CombatEnabled { get { return Match != null && Match.CombatEnabled; } }
 
         internal event Action<VRBoxing.Phung.Fighter, float> Impact;
         internal event Action<VRBoxing.Duy.Punch> Swing;
-        internal void NotifySwing(VRBoxing.Duy.Punch punch) => Swing?.Invoke(punch);
         internal void NotifyImpact(VRBoxing.Phung.Fighter target, float damage) => Impact?.Invoke(target, damage);
         public event Action StateChanged;
         public event Action MatchStarted;
@@ -47,6 +62,7 @@ namespace VRBoxing.Khoa
                 settings = new MatchSettings();
                 Match = new MatchController(settings);
             }
+            Online = new OnlineMatch(this);
             var file = System.IO.Path.Combine(Application.persistentDataPath, "Ximi", "VRBoxing_Ximi.db");
             Records = new MatchRecorder(Match, new MatchDatabase(file),
                 e => Debug.LogWarning("VR Boxing – SQLite: " + e.Message, this));
@@ -60,28 +76,50 @@ namespace VRBoxing.Khoa
             Match.MatchFinished += HandleFinished;
         }
 
+        private void Update() => Online?.Pump();
+
         private void LateUpdate()
         {
             // Fighters should report from FixedUpdate/Update (or LateUpdate before order 1000).
             // Evaluate the whole batch before advancing the match timer.
+            if (InDuel) { Online.LateTick(); return; }
             FlushCombat();
+            if (CombatEnabled)
+            {
+                Blue.Advance(Time.unscaledDeltaTime);
+                Red.Advance(Time.unscaledDeltaTime);
+            }
             Match.Tick(Time.unscaledDeltaTime);
+        }
+
+        internal void StartDuel()
+        {
+            pending.Clear();
+            // No local score or SQLite entry is armed for a remote fight.
+            Match.StartMatch(new MatchSettings { RoundCount = 3, RoundSeconds = 45,
+                CountdownSeconds = 3, RestSeconds = 8, ResetHealthBetweenRounds = true });
         }
 
         public void StartMatch()
         {
             Initialize();
+            if (InDuel || Online.Busy) return;
             if (Match.Phase != MatchPhase.Menu && Match.Phase != MatchPhase.Finished) return;
             pending.Clear();
             Match.StartMatch(settings);
         }
 
-        public void Replay() { StartMatch(); }
+        public void Replay()
+        {
+            if (InDuel) { ReturnToMenu(); return; }
+            StartMatch();
+        }
 
         public void ReturnToMenu()
         {
             Initialize();
             pending.Clear();
+            if (InDuel) Online.Leave();
             Match.ReturnToMenu();
         }
 
@@ -92,9 +130,14 @@ namespace VRBoxing.Khoa
             PublishState();
         }
 
-        public void TogglePause() { SetPaused(!Match.IsPaused); }
+        public void TogglePause()
+        {
+            if (InDuel) { Online.AskLeave(); return; }
+            SetPaused(!Match.IsPaused);
+        }
         public void SetPaused(bool paused)
         {
+            if (InDuel) return;
             // Finish the current combat transaction before pausing, rather than dropping it.
             FlushCombat();
             Match.SetPaused(paused);
@@ -104,7 +147,7 @@ namespace VRBoxing.Khoa
         public void ReportResolvedHit(FighterSide target, float health, float maxHealth,
             int attackerPoints = 0)
         {
-            if (!CombatEnabled || insideCombatBatch) return;
+            if (InDuel || !CombatEnabled || insideCombatBatch) return;
             pending.Add(new CombatUpdate(target, health, maxHealth, attackerPoints));
         }
 
@@ -123,6 +166,8 @@ namespace VRBoxing.Khoa
 
         private void HandleReset()
         {
+            Blue.Reset();
+            Red.Reset();
             onMatchStarted.Invoke();
             if (MatchStarted != null) MatchStarted();
         }
@@ -132,14 +177,14 @@ namespace VRBoxing.Khoa
             if (PhaseChanged != null) PhaseChanged(phase);
         }
 
-        private void HandleRoundReset() { RoundReset?.Invoke(); }
+        private void HandleRoundReset() { Blue.Reset(); Red.Reset(); RoundReset?.Invoke(); }
 
-        private void HandleRoundStarted(int round) { onRoundStarted.Invoke(round); }
+        private void HandleRoundStarted(int round) { Blue.Reset(); Red.Reset(); onRoundStarted.Invoke(round); }
         private void HandleRoundEnded(int round) { onRoundEnded.Invoke(round); }
 
         private void HandleFinished()
         {
-            if (Match.PlayerScore > BestScore)
+            if (!InDuel && Match.PlayerScore > BestScore)
             {
                 BestScore = Match.PlayerScore;
                 PlayerPrefs.SetInt(BestScoreKey, BestScore);
@@ -178,6 +223,7 @@ namespace VRBoxing.Khoa
         private void OnDestroy()
         {
             if (Match == null) return;
+            Online?.Dispose();
             Records?.Dispose();
             Match.Changed -= PublishState;
             Match.MatchReset -= HandleReset;

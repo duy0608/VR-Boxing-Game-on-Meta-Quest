@@ -48,3 +48,10 @@ __pycache__/
 client_secret*.json
 /Server/local-env.cmd
 /Server/*.pem
+
+# Local reconstructed animations and credentials stay out of the public tree.
+/Assets/VRBoxing/Integration/Models/Opponent/*.anim
+/Assets/VRBoxing/Integration/Models/Opponent/*.anim.meta
+/Tools/ArenaTests/bin/
+/Tools/ArenaTests/obj/
+!/Tools/ArenaTests/ArenaTests.csproj

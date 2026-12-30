@@ -128,10 +128,17 @@ namespace VRBoxing.Khoa
             if (inMenu && !enteredMenu) { screen = ScreenMode.Main; ReloadProfile(); }
             enteredMenu = inMenu;
             if (!inMenu) { screen = ScreenMode.Main; UnbindKeyboard(); }
-            menu.SetActive(inMenu && screen == ScreenMode.Main);
+            menu.SetActive(inMenu && screen == ScreenMode.Main && !Net.Panel);
             namePage.SetActive(inMenu && screen == ScreenMode.Name);
             listPage.SetActive(inMenu && screen != ScreenMode.Main && screen != ScreenMode.Name);
             if (gameManager.Match.Phase != MatchPhase.Finished) return;
+            if (gameManager.InDuel)
+            {
+                saveText.text = "Trận PvP độc lập với bảng xếp hạng AI.";
+                saveText.color = Mint;
+                retrySave.gameObject.SetActive(false);
+                return;
+            }
             var rec = gameManager.Records;
             saveText.color = rec.Failed ? Coral : Mint;
             saveText.text = rec.Failed ? "Chưa lưu được trận. Hãy thử lại trước khi rời màn hình." :
@@ -227,6 +234,12 @@ namespace VRBoxing.Khoa
         {
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
+            if (Net.Panel && kb != null && kb.escapeKey.wasPressedThisFrame)
+            {
+                Net.Back();
+                dirty = true;
+                return;
+            }
             if (boundKeyboard != null && (kb != boundKeyboard || screen != ScreenMode.Name)) UnbindKeyboard();
             if (gameManager.Match.Phase != MatchPhase.Menu || screen == ScreenMode.Main || kb == null) return;
             if (kb.escapeKey.wasPressedThisFrame) { Back(); return; }

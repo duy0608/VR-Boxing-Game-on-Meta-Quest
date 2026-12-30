@@ -78,7 +78,7 @@ namespace VRBoxing.Phung
 
         internal bool CanReceive(Punch punch)
         {
-            if (!CanFight || punch == null || !punch.IsActive || punch.Attacker == null ||
+            if (!CanFight || matchBridge.gameManager.InDuel || punch == null || !punch.IsActive || punch.Attacker == null ||
                 !punch.Attacker.CanFight || punch.Attacker.side == matchBridge.side ||
                 punch.Attacker.gameManager != matchBridge.gameManager) return false;
             return punch.Speed > 0f && !float.IsInfinity(punch.Speed) &&
@@ -124,6 +124,25 @@ namespace VRBoxing.Phung
                 animator.SetTrigger(zone is HitZone.Head or HitZone.Neck ? HitHead : HitBody);
             }
             return true;
+        }
+
+        internal void ApplyNetwork(int hp, int zone, bool blocked)
+        {
+            float previous = CurrentHealth;
+            CurrentHealth = Mathf.Clamp(hp, 0, 100);
+            if (zone == 0 || previous <= CurrentHealth) return;
+            LastHitZone = zone == 1 ? HitZone.Head : zone == 2 ? HitZone.Body : HitZone.Abdomen;
+            WasBlocked = blocked;
+            if (blocked) guardImpactTime = .22f;
+            matchBridge.gameManager.NotifyImpact(this, previous - CurrentHealth);
+            onHealthChanged.Invoke();
+            if (IsKnockedOut)
+            {
+                if (animator != null && !string.IsNullOrEmpty(knockoutTrigger)) animator.SetTrigger(knockoutTrigger);
+                onKnockout.Invoke();
+            }
+            else if (!blocked && animateHitReactions && animator != null)
+                animator.SetTrigger(zone == 1 ? HitHead : HitBody);
         }
 
         public void SetDefending(bool value, bool low = false)

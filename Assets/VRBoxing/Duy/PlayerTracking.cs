@@ -260,7 +260,7 @@ namespace VRBoxing.Duy
                             else UpdateSlip(active ? keys : null, Time.unscaledDeltaTime);
                         }
                         simulatedMove = simulator.Tick(active ? keys : null, active && captured ? Mouse.current : null,
-                            ref yaw, ref pitch, desktopSlip, head, leftAnchor, rightAnchor);
+                            ref yaw, ref pitch, desktopSlip, head, leftAnchor, rightAnchor, !match.Blue.Exhausted);
                         if (liveHead)
                         {
                             float turn = Mathf.DeltaAngle(previousYaw, yaw);
@@ -530,7 +530,6 @@ namespace VRBoxing.Duy
                 }
                 return;
             }
-            nextStrikeAt = now + (kind == StrikeKind.Punch ? .245f : .33f);
             Glove glove = left ? leftPunch.glove : rightPunch.glove;
             float damage = kind switch
             {
@@ -539,7 +538,12 @@ namespace VRBoxing.Duy
                 _ => 16f
             };
             var punch = new Punch(side, 4.8f, damage, glove.matchBridge, glove, kind);
-            match?.NotifySwing(punch);
+            if (!match.CommitSwing(punch))
+            {
+                Notice(match.Blue.Exhausted ? "Đuối sức • Hãy đỡ hoặc né" : "Không đủ thể lực cho đòn này");
+                return;
+            }
+            nextStrikeAt = now + (kind == StrikeKind.Punch ? .245f : .33f);
             Quaternion rotation = glove.HitRotation;
             if (left) { leftStrike = punch; leftTime = 0f; leftPrevious = glove.Center; leftPreviousRotation = rotation; }
             else { rightStrike = punch; rightTime = 0f; rightPrevious = glove.Center; rightPreviousRotation = rotation; }

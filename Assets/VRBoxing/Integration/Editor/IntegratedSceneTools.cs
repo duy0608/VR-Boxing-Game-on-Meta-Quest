@@ -143,6 +143,7 @@ namespace VRBoxing.Integration.Editor
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
                 throw new InvalidOperationException("Install Android Build Support, SDK/NDK Tools and OpenJDK for this Unity Editor first.");
+            PlayerSettings.Android.forceInternetPermission = true;
             ConfigureOpenXR(BuildTargetGroup.Android);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

@@ -125,7 +125,7 @@ namespace VRBoxing.Duy
         internal void ResolveContacts(Punch punch, Vector3 from, Vector3 to, float radius, HitZone? aim = null,
             Vector3 box = default, Quaternion rotation = default)
         {
-            if (!CanAttack || punch == null || !punch.IsActive || punch.Attacker != matchBridge) return;
+            if (!CanAttack || matchBridge.gameManager.InDuel || punch == null || !punch.IsActive || punch.Attacker != matchBridge) return;
             Physics.SyncTransforms();
 
             bool useBox = box != Vector3.zero;

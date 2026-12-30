@@ -126,6 +126,41 @@ namespace VRBoxing.Khoa.Checks
                 var m=Fighting(); m.Tick(10); m.SetPaused(true); m.Tick(60);
                 Equal(m.Phase,MatchPhase.Rest); Near(m.TimeLeft,2);
             });
+            Check("Five jabs exhaust a shared reserve, sixth jab refused", delegate {
+                var energy = new Stamina();
+                for(int i=0;i<5;i++) True(energy.TrySpend(Stamina.Jab));
+                True(energy.Exhausted && !energy.TrySpend(Stamina.Jab)); Near(energy.Value,0f);
+                energy.Advance(1.25f); Near(energy.Value,0f);
+                energy.Advance(2); Near(energy.Value,32); True(!energy.TrySpend(20));
+                energy.Advance(.5f); Near(energy.Value,40); True(energy.TrySpend(20));
+            });
+            Check("Heavy punches, independent fighters and reset", delegate {
+                var a=new Stamina(); var b=new Stamina();
+                True(a.TrySpend(Stamina.Hook)); True(a.TrySpend(Stamina.Uppercut));
+                Near(a.Value,45); Near(b.Value,100);
+                True(a.TrySpend(Stamina.Hook)); True(!a.TrySpend(Stamina.Hook)); Near(a.Value,20);
+                a.Reset(); Near(a.Value,100); True(!a.Exhausted);
+            });
+            Check("Recovery handles fractional frames and clamps to full", delegate {
+                var a = new Stamina(); a.TrySpend(Stamina.Uppercut);
+                a.Advance(.75f); a.Advance(1f); Near(a.Value,78);
+                a.Advance(50); Near(a.Value,100);
+            });
+            Check("Online frames drive phase, score, rest, new round and knockout", delegate {
+                var m = new MatchController(new MatchSettings());
+                int rounds=0,ends=0;
+                m.RoundReset += delegate {rounds++;};
+                m.MatchFinished += delegate {ends++;};
+                m.StartMatch(new MatchSettings{RoundSeconds=45});
+                m.ImportArena(2,1,44,100,84,10,0); True(m.CombatEnabled); Near(m.TimeLeft,44);
+                m.ImportArena(3,1,8,100,84,10,0); True(!m.CombatEnabled);
+                m.ImportArena(1,2,3,100,100,10,0); Equal(rounds,1); Near(m.EnemyHealth,100);
+                m.ImportArena(2,2,20,16,22,20,10);
+                m.ImportArena(4,2,0,0,0,30,20);
+                m.ImportArena(4,2,0,0,0,30,20);
+                Equal(m.Winner,MatchWinner.Draw); Equal(m.FinishReason,FinishReason.DoubleKnockout);
+                Equal(ends,1);
+            });
             results.Add("PASS: " + results.Count + " checks");
             return string.Join(Environment.NewLine,results.ToArray());
         }
