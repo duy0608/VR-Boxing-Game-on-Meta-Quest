@@ -1,0 +1,33 @@
+name: Ximi multiplayer checks
+on:
+  push:
+    branches: [feature/stamina-google-pvp]
+    paths:
+      - 'Assets/VRBoxing/**'
+      - 'Tools/**'
+      - 'Server/**'
+      - '.github/workflows/arena-checks.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check stamina, match phases and SQLite
+        run: dotnet run --project Tools/RecordsTests/RecordsTests.csproj
+      - name: Run server tests on loopback
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r Server/requirements.txt
+          .venv/bin/python -m unittest discover -s Server -v
+      - name: Match two C# clients against the local Python server
+        run: |
+          .venv/bin/python Server/server.py &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --silent --fail --retry 6 --retry-connrefused http://127.0.0.1:8787/health
+          dotnet run --project Tools/ArenaTests/ArenaTests.csproj
