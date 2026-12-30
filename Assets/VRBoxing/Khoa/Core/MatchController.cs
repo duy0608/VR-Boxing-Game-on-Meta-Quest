@@ -56,6 +56,43 @@ namespace VRBoxing.Khoa
             Tick(0f); // A zero-second countdown starts combat immediately.
         }
 
+        // The PvP server owns timers and damage. Never advance the local clock in parallel.
+        internal void ImportArena(int phase, int round, float remaining, int hp, int enemy,
+            int score, int enemyScore)
+        {
+            if (round < CurrentRound.Number || round > 3 || phase < 1 || phase > 4 ||
+                Phase == MatchPhase.Finished || Phase == MatchPhase.Menu) return;
+            MatchPhase next = (MatchPhase)phase;
+            bool newRound = round != CurrentRound.Number;
+            bool enteringFight = next == MatchPhase.Fighting && Phase != next;
+            bool ending = Phase == MatchPhase.Fighting && next != MatchPhase.Fighting;
+            if (newRound)
+            {
+                CurrentRound = new Round(round, settings.RoundSeconds);
+                RoundReset?.Invoke();
+            }
+            PlayerHealth = Math.Max(0, Math.Min(100, hp));
+            EnemyHealth = Math.Max(0, Math.Min(100, enemy));
+            PlayerScore = Math.Max(0, score);
+            EnemyScore = Math.Max(0, enemyScore);
+            phaseTime = Math.Max(0, remaining);
+            if (next == MatchPhase.Fighting || ending)
+                CurrentRound.Tick(Math.Max(0f, CurrentRound.TimeLeft - (ending ? 0f : phaseTime)));
+            if (ending) RoundEnded?.Invoke(round);
+            if (next == MatchPhase.Finished)
+            {
+                bool ko = hp <= 0 || enemy <= 0;
+                int result = ko ? hp.CompareTo(enemy) : PlayerScore.CompareTo(EnemyScore);
+                Finish(result == 0 ? MatchWinner.Draw : result > 0 ? MatchWinner.Player : MatchWinner.Enemy,
+                    !ko ? FinishReason.Points : result == 0 ? FinishReason.DoubleKnockout : FinishReason.Knockout);
+                return;
+            }
+            // One bell per transition, even though health and clock arrive at 30 Hz.
+            if (Phase != next) SetPhase(next);
+            else Notify();
+            if (enteringFight) RoundStarted?.Invoke(round);
+        }
+
         public void Replay() { StartMatch(settings); }
 
         public void ReturnToMenu()

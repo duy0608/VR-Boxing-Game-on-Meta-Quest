@@ -84,7 +84,7 @@ namespace VRBoxing.Duy
         }
 
         public Vector2 Tick(Keyboard keys, Mouse mouse, ref float yaw, ref float pitch,
-            DesktopSlip slip, Transform eye, Transform left, Transform right)
+            DesktopSlip slip, Transform eye, Transform left, Transform right, bool canSwing = true)
         {
             float dt = Mathf.Min(.08f, Time.unscaledDeltaTime);
             if (keys != null)
@@ -98,13 +98,18 @@ namespace VRBoxing.Duy
             // can unlock the cursor on Esc before the pause callback.
             if (mouse == null && (keys == null || controls.Left.Held || controls.Right.Held))
                 controls.Cancel();
+            if (!canSwing)
+            {
+                if (controls.Left.Held) controls.Left.Cancel();
+                if (controls.Right.Held) controls.Right.Cancel();
+            }
             Vector2 look = controls.Step(dt, guard,
-                mouse != null && mouse.leftButton.wasPressedThisFrame,
-                mouse != null && mouse.rightButton.wasPressedThisFrame,
+                canSwing && mouse != null && mouse.leftButton.wasPressedThisFrame,
+                canSwing && mouse != null && mouse.rightButton.wasPressedThisFrame,
                 mouse != null && mouse.leftButton.isPressed,
                 mouse != null && mouse.rightButton.isPressed,
                 mouse == null ? Vector2.zero : mouse.delta.ReadValue(),
-                keys != null && keys.jKey.wasPressedThisFrame, keys != null && keys.kKey.wasPressedThisFrame);
+                canSwing && keys != null && keys.jKey.wasPressedThisFrame, canSwing && keys != null && keys.kKey.wasPressedThisFrame);
             // The real headset owns the view when a live XR session is active.
             if (!UsesHeadset && !(keys != null && keys.rKey.wasPressedThisFrame))
                 MouseBoxing.Look(look, ref yaw, ref pitch);

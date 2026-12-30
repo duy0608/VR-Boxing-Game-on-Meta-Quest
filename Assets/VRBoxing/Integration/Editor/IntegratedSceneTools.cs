@@ -143,6 +143,7 @@ namespace VRBoxing.Integration.Editor
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
                 throw new InvalidOperationException("Install Android Build Support, SDK/NDK Tools and OpenJDK for this Unity Editor first.");
+            PlayerSettings.Android.forceInternetPermission = true;
             ConfigureOpenXR(BuildTargetGroup.Android);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -201,7 +202,7 @@ namespace VRBoxing.Integration.Editor
         [MenuItem(Menu + "Build Integrated Windows")]
         public static void BuildWindows()
         {
-            string path = Path.GetFullPath("Builds/Integrated-Windows/VRBoxing-Integrated.exe");
+            string path = Path.GetFullPath("Builds/Integrated-Windows/Ximi-VR-Boxing.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

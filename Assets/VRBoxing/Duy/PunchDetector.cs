@@ -107,7 +107,11 @@ namespace VRBoxing.Duy
             if (travel < minimumForwardTravel) return;
 
             Current = new Punch(glove.side, peakSpeed, DamageFromSpeed(peakSpeed), glove.matchBridge, glove, strikeKind);
-            glove.matchBridge.gameManager?.NotifySwing(Current);
+            if (!glove.matchBridge.gameManager.CommitSwing(Current))
+            {
+                EndPunch();
+                return;
+            }
             glove.ResolveMovingContacts(Current, from, world, fromRotation, lastRotation);
         }
 

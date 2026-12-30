@@ -1,19 +1,72 @@
-# Ximi VR Boxing v2.0
+# Ximi-VR-Boxing v3.0
 
-Game boxing góc nhìn thứ nhất của **Nhóm 10 · Ximi**. Đấu với máy ở ba mức độ khó, xem điểm từng hiệp và so sánh thành tích giữa các võ sĩ trên cùng thiết bị. Trên Windows, bạn có thể chơi ngay bằng chuột và bàn phím hoặc bật **F2** để điều khiển từng găng.
+**Nhóm 10 · Ximi** | Game boxing góc nhìn thứ nhất trên Unity. Đấu với AI ngoại tuyến hoặc ghép trận 1v1 qua Internet. Có thể chơi trên Windows bằng bàn phím, chuột và chế độ giả lập VR (F2).
 
-**[Tải game Windows x64](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/download/v2.0/Ximi-VR-Boxing-v2.0-Windows-x64.zip)** · [Bản phát hành v2.0](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v2.0) · [Nhật ký thay đổi](#nhật-ký-thay-đổi)
+**[Tải game Windows x64](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/download/v3.0/Ximi-VR-Boxing-v3.0-Windows-x64.zip)** · [Bản phát hành v3.0](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v3.0) · [Điều khiển](#điều-khiển) · [Thể lực](#thể-lực) · [Luật đấu](#luật-đấu) · [SQLite](#dữ-liệu-sqlite) · [Unity](#mở-bằng-unity) · [Quest](#quest-3-và-openxr) · [Kiểm thử](#kiểm-thử)
 
-[Điều khiển](#điều-khiển) · [Luật đấu](#luật-đấu) · [Dữ liệu SQLite](#dữ-liệu-sqlite) · [Mở bằng Unity](#mở-bằng-unity) · [Quest 3 và OpenXR](#quest-3-và-openxr) · [Kiến trúc](#kiến-trúc) · [Kiểm thử](#kiểm-thử)
+## Chơi PvP qua Internet
 
-## Chơi trên Windows
+1. Cả hai người cùng tải **bản Windows x64 v3.0**, giải nén toàn bộ vào thư mục mới và mở `Ximi-VR-Boxing.exe`. Giữ nguyên thư mục `Ximi-VR-Boxing_Data` bên cạnh tệp chạy.
+2. Chọn **PVP / GOOGLE**. Game tự kết nối đến Ximi Online trên Render. Hai máy có thể dùng hai mạng Wi-Fi khác nhau. Người chơi chỉ cần Internet và trình duyệt.
+3. Bấm **ĐĂNG NHẬP GOOGLE** một lần. Nếu máy chủ đang khởi động, game sẽ thử kết nối lại và mở trình duyệt khi sẵn sàng. Nếu hết thời gian chờ, chọn **THỬ LẠI**.
+4. Chọn tài khoản Google trong trình duyệt. Quay lại game, nhập mã **6 số** từ trang Ximi trong **90 giây** rồi bấm **XÁC NHẬN**. Giữ kín mã này.
+5. Hai người dùng hai tài khoản khác nhau và cùng bấm **TÌM TRẬN • GOOGLE**. Máy chủ ghép người theo thứ tự vào hàng chờ. Khi đủ hai người, trận đấu bắt đầu sau 3 giây.
 
-1. Giải nén toàn bộ `Ximi-VR-Boxing-v2.0-Windows-x64.zip`. Giữ thư mục `VRBoxing-Integrated_Data` cạnh `VRBoxing-Integrated.exe` rồi mở tệp EXE. Gói này đã có nhân vật, hoạt ảnh và SQLite.
-2. Nhập tên võ sĩ, chọn **Dễ**, **Vừa** hoặc **Khó**, rồi bấm **BẮT ĐẦU TRẬN**. Chờ hết đếm ngược 3 giây.
-3. Dùng **W** để tiến vào tầm đánh. Rê chuột cho tâm ngắm hướng vào đối thủ. Thử đấm trái bằng **J**, đấm phải bằng **K** rồi giữ **Shift** để đỡ.
-4. Sau trận, mở **Lịch sử thi đấu** để xem từng hiệp hoặc **Bảng xếp hạng** để xem thành tích của các hồ sơ trên máy.
+**Mở thẳng phòng chờ trên Windows.** Trong thuộc tính shortcut, thêm một dấu cách và `-ximi-online` sau đường dẫn tệp EXE. Ví dụ `"D:\Games\Ximi-VR-Boxing\Ximi-VR-Boxing.exe" -ximi-online`. Mở bình thường vẫn vào menu chính để chọn AI hoặc PvP.
 
-Hai tệp **Source code** trong mục **Assets** dành cho người mở dự án bằng Unity. Để chơi ngay, chọn gói có đuôi **Windows-x64.zip**.
+**Tập ngoại tuyến và phát triển.** Chọn **ĐẤU VỚI AI** để chơi một mình. Muốn tập với bạn trong mạng riêng, xem [thử trên một máy](#thử-trên-một-máy) hoặc [hai máy cùng LAN](#hai-máy-cùng-lan). Trong phòng tập, chọn **TRỰC TUYẾN** để về Render. Đăng xuất trước khi đổi máy chủ nếu đang có phiên Google. Nếu mở mã nguồn công khai bằng Unity, hãy [khôi phục model](#khôi-phục-nhân-vật-trước-khi-mở-editor) trước khi mở Editor.
+
+## Thử trên một máy
+
+1. Thêm thư mục **Ximi-VR-Boxing** trong Unity Hub và mở bằng **6000.3.28f1**. Chọn Windows, mở **VR Boxing → Integration → Open Integrated Scene**. Nhấn **Play** rồi chọn **ĐẤU VỚI AI** để thử thể lực. Chế độ này hoạt động ngoại tuyến.
+2. Để thử PvP, dừng Play, chọn **VR Boxing → Integration → Build Integrated Windows**. Có thể đóng Editor và chạy [Build-Windows.cmd](Tools/Build-Windows.cmd) nếu Unity nằm ở đường dẫn mặc định của Hub. Với thư mục khác, đặt biến `UNITY_EDITOR` trỏ tới `Unity.exe` hoặc dùng menu Unity.
+3. Máy chạy máy chủ cần **Python 3.11 trở lên**. Chạy [Start-Local.cmd](Server/Start-Local.cmd). Lần đầu cần Internet để tạo môi trường riêng và cài thư viện. Giữ cửa sổ này mở. Kiểm tra [trạng thái máy chủ](http://127.0.0.1:8787/health) trên máy đó, tìm chữ `Ximi`.
+4. Chạy [Play-Two.cmd](Tools/Play-Two.cmd) để mở hai cửa sổ của bản vừa build. Cũng có thể mở một bản EXE và một phiên Play trong Editor. Đặt hai tên võ sĩ khác nhau để dễ đối chiếu. Trong mỗi cửa sổ chọn **PVP / GOOGLE → TẬP LAN → MÁY NÀY → TÌM TRẬN • KHÁCH LAN**. Sau khi ghép, cả hai bắt đầu đếm ngược 3 giây.
+5. Dùng **Alt + Tab** để chuyển cửa sổ. Bàn phím và chuột điều khiển cửa sổ đang được chọn. Thử tiến một bước bằng **W**, nhắm vào đầu và nhấn **J**. Đối chiếu hai thanh máu, điểm số và thể lực giữa hai cửa sổ. Dùng hai máy để hai người có thể di chuyển và đánh cùng lúc.
+
+Chỉ mở **một** máy chủ cho mỗi nhóm. Nếu muốn đổi chế độ, đóng máy chủ cũ bằng **Ctrl + C**, mở tệp tương ứng và chọn lại **MÁY NÀY** hoặc **DÁN ĐỊA CHỈ** trong phòng tập.
+
+## Hai máy cùng LAN
+
+| Máy | Thao tác |
+| --- | --- |
+| A · chủ phòng | Mở [Start-LAN.cmd](Server/Start-LAN.cmd) thay cho Start-Local. Xem IPv4 của Wi-Fi hoặc Ethernet đang dùng, ví dụ `192.168.1.20`. Mở game và chọn **PVP / GOOGLE → TẬP LAN → MÁY NÀY**. |
+| B · người chơi | Chép toàn bộ thư mục `Builds/Integrated-Windows` từ máy A. Mở `Ximi-VR-Boxing.exe`, sao chép IPv4 của A rồi chọn **PVP / GOOGLE → TẬP LAN → DÁN ĐỊA CHỈ**. Game tự thêm cổng và đường dẫn `/ws`. Máy B chỉ cần game. |
+| Cả hai | Chờ **ĐÃ KẾT NỐI**, cùng chọn **TÌM TRẬN • KHÁCH LAN**. Có thể thử F2, nghiêng Q/E, đỡ Shift và đỡ thấp C + Shift. |
+
+**Nếu kết nối lỗi**, từ B thử mở `http://192.168.1.20:8787/health` với IP thực của A. Kiểm tra hai máy cùng mạng, Wi-Fi cho phép các thiết bị kết nối với nhau và tường lửa trên A cho phép Python nhận TCP 8787 trong mạng riêng. Địa chỉ `127.0.0.1` luôn trỏ về chính máy đang thao tác. Chế độ khách dùng WebSocket không mã hóa và chỉ dành cho LAN tin cậy. Không chuyển tiếp cổng 8787 ra Internet.
+
+## Đăng nhập Google
+
+**Máy chủ trực tuyến của nhóm.** Bản v3.0 dùng cố định `wss://ximi-vr-boxing.onrender.com/ws` trong [ArenaRouting.cs](Assets/VRBoxing/Khoa/Core/ArenaRouting.cs). Máy chủ dùng `PUBLIC_ORIGIN=https://ximi-vr-boxing.onrender.com` và URI chuyển hướng `https://ximi-vr-boxing.onrender.com/oauth/google/callback`. Các khóa OAuth chỉ đặt trên máy chủ. Nếu thay tên miền, nhóm cần cập nhật cả máy chủ, Google Cloud và bản game.
+
+### Thử OAuth cục bộ cho nhà phát triển
+
+Chế độ khách đủ để demo hai máy. Để thử tài khoản Google thật trên máy chủ cục bộ, dùng trình duyệt của **chính máy chạy server và game**, có Internet.
+
+1. Trong [Google Cloud Console](https://console.cloud.google.com/auth/clients), tạo hoặc chọn dự án, cấu hình màn hình đồng ý của Google Auth Platform và thêm người thử nếu dự án đang ở chế độ Testing.
+2. Tạo OAuth client loại **Web application**. Trong **Authorized redirect URIs**, đăng ký chính xác `http://localhost:8787/oauth/google/callback`. Không thêm dấu gạch chéo cuối. Xem [hướng dẫn OAuth cho ứng dụng web của Google](https://developers.google.com/identity/protocols/oauth2/web-server).
+3. Chạy [Start-Google.cmd](Server/Start-Google.cmd) rồi nhập **Client ID** và **Client Secret** ở cửa sổ máy chủ. Phần nhập Secret được ẩn. Có thể đặt sẵn hai biến môi trường `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` chỉ cho tiến trình server. Không đặt chúng trong Unity, tệp CMD, ảnh chụp, Git hoặc ZIP.
+4. Trong game chọn **PVP / GOOGLE → TẬP LAN → MÁY NÀY → ĐĂNG NHẬP GOOGLE**, chọn tài khoản trong trình duyệt. Trở lại đúng cửa sổ game, bấm 6 số vừa hiện trên trình duyệt và **XÁC NHẬN** trong 90 giây. Mã này do Ximi tạo cho phiên ghép. Không chia sẻ mã. Có thể bấm **ĐĂNG XUẤT** ngay tại phòng chờ.
+5. Để thử ghép trận bằng Google trên một máy, đăng nhập **hai tài khoản khác nhau** ở hai cửa sổ, rồi cùng chọn **TÌM TRẬN • GOOGLE**. Khách và người đã xác minh nằm ở hai hàng chờ riêng. Một tài khoản chỉ được có một lượt tìm trận hoặc một trận đang diễn ra.
+
+[login.py](Server/login.py) xử lý mã ủy quyền và kiểm tra chữ ký ID token, nhà phát hành, thời hạn, đối tượng nhận và nonce. Unity nhận tên hiển thị của chính người chơi. Đối thủ thấy bí danh võ sĩ. Phiên Google chỉ tồn tại trong bộ nhớ đến khi đăng xuất hoặc ngắt kết nối. Tài khoản không đồng bộ lịch sử SQLite giữa các máy.
+
+## Thể lực
+
+Mỗi võ sĩ có **100 điểm** dùng chung cho hai tay. Hai thanh nằm dưới thanh máu. Một cú đấm thẳng tốn **20**, móc ngang **25**, móc lên **30**. Khi đã tung đòn, đánh hụt hay bị đỡ vẫn mất thể lực. Động tác ngắm hoặc hủy trước khi tung đòn không mất điểm.
+
+- Sau **1,25 giây** không tung đòn, võ sĩ hồi **16 điểm mỗi giây** trong thời gian giao đấu. Mỗi hiệp mới bắt đầu với 100 điểm.
+- Dưới **20 điểm**, thanh chuyển đỏ, hiện **ĐUỐI SỨC** và khóa đòn mới cho đến khi hồi đủ **40**. Võ sĩ vẫn có thể di chuyển, né và đỡ. AI cũng phải nghỉ và ngừng nối đòn khi thiếu thể lực.
+- Để kiểm tra, lùi khỏi tầm đánh và luân phiên J/K năm cú thẳng nhanh. Cú thứ sáu bị chặn. Sau khoảng **3,75 giây** từ cú cuối, thanh từ 0 lên 40 và có thể đấm lại.
+
+## Ghép trận và tính điểm PvP
+
+[OnlineMatch.cs](Assets/VRBoxing/Khoa/Runtime/OnlineMatch.cs) gửi tư thế và tín hiệu đấm. [Máy chủ](Server/server.py) ghép hai người theo thứ tự chờ cùng loại tài khoản. Mỗi cặp có mã phòng riêng. Bấm **HỦY TÌM TRẬN** hoặc chờ 120 giây để hủy. Không có bot thay người đang chờ.
+
+[Luật PvP](Server/arena.py) do máy chủ xử lý khoảng 30 lần mỗi giây. Hai phía nhận cùng diễn biến hiệp, vị trí, hướng, găng, trạng thái đỡ, HP, thể lực và điểm. PvP xét ba vùng **đầu, ngực, bụng**. Đỡ cao che đầu và ngực, đỡ thấp che ngực và bụng. Khi đỡ đúng hướng và đúng vùng, sát thương và điểm giảm một nửa trước khi làm tròn. Các mức độ khó và 11 vùng chi tiết bên dưới áp dụng khi đấu AI.
+
+Mỗi trận có ba hiệp 45 giây, nghỉ 8 giây, hồi máu và thể lực giữa hiệp. Có thể thắng KO hoặc theo tổng điểm. PvP không tạm dừng. Nhấn **Esc hai lần trong 2,5 giây** để rời trận. Nếu một bên rời hoặc mất kết nối, hệ thống hủy trận và báo cho bên còn lại. Sau khi đấu xong, chọn **PHÒNG PVP** để tìm đối thủ mới. Kết quả PvP độc lập với lịch sử và bảng xếp hạng AI.
 
 ## Điều khiển
 
@@ -29,7 +82,7 @@ Trên PC, nhấn **F2** ở menu hoặc trong trận để chuyển chế độ.
 | Nghiêng né | Giữ Q sang trái hoặc E sang phải | Giữ Q hoặc E, kể cả khi đang kéo găng |
 | Hạ người / đỡ thấp | C / C + Shift | C / C + Shift |
 | Đỡ cao | Giữ Shift | Giữ Shift để đỡ và hủy cú đang chuẩn bị |
-| Tạm dừng / tiếp tục | Esc | P hoặc Esc |
+| Tạm dừng / tiếp tục khi đấu AI | Esc | P hoặc Esc |
 | Đặt lại góc nhìn và tầm | — | R |
 
 **Thử một chuỗi đòn với F2.** Rê chuột để nhìn vào ngực đối thủ. Giữ chuột trái, kéo chéo lên phải rồi thả để đấm cao. Giữ chuột phải, kéo chéo xuống trái rồi thả để đánh thấp. Khi kéo găng, camera giữ nguyên góc nhìn. Thả cả hai nút để nhìn quanh.
@@ -39,6 +92,8 @@ Mỗi găng có tầm riêng trong hiệp, mặc định **68 cm**, điều ch�
 Khi có phiên XR trên PC, **F3** chuyển giữa chuột và tay cầm. Hướng nhìn vẫn theo kính. Nếu chưa nhận đủ hai tay cầm, game tiếp tục cho dùng chuột.
 
 ## Luật đấu
+
+Phần này mô tả trận đấu với AI trong cảnh chính.
 
 - Mỗi trận có **3 hiệp**, mỗi hiệp **45 giây**, nghỉ **8 giây** giữa hai hiệp. Cảnh `BoxingIntegrated` hồi máu hai bên về **100 HP** trước hiệp mới và giữ tổng điểm.
 - Hạ đối thủ xuống 0 HP để thắng bằng KO. Hai võ sĩ cùng gục trong một lần xử lý thì hòa. Hết hiệp cuối, bên nhiều điểm hơn thắng. Bằng điểm thì hòa.
@@ -83,6 +138,8 @@ Thông số cơ bản lấy từ [EnemyAI.cs](Assets/VRBoxing/Phung/EnemyAI.cs).
 </details>
 
 ## Dữ liệu SQLite
+
+**Nâng cấp từ bản cũ trên Windows.** Khi chưa có tệp mới, game tìm lại cơ sở dữ liệu trong thư mục sản phẩm `Khoa-VR-Boxing` cũ và tiếp tục dùng tệp đó tại chỗ. Hãy giữ thư mục cũ trong LocalLow. Bạn có thể cần nhập lại tên võ sĩ trước đây để xem đúng hồ sơ.
 
 Game tạo `Application.persistentDataPath/Ximi/VRBoxing_Ximi.db` trên thiết bị khi dùng hồ sơ hoặc mở bảng xếp hạng lần đầu. Không cần cài máy chủ cơ sở dữ liệu. Tên võ sĩ được chuẩn hóa Unicode, bỏ khoảng trắng thừa và so khớp không phân biệt chữ hoa, chữ thường. `PlayerPrefs` ghi nhớ hồ sơ gần nhất và kỷ lục chung cũ.
 
@@ -137,7 +194,7 @@ Kho công khai giữ cấu hình nhập của Unity trong các tệp `.meta`. Nh
 
 1. Trong Unity Hub, thêm thư mục gốc của dự án và đợi Unity nhập xong các gói. Chọn **File → Build Profiles → Windows**.
 2. Mở **VR Boxing → Integration → Open Integrated Scene**, nhấn **Play** và bấm vào tab **Game**. Dùng **F2** để thử hai găng bằng chuột ngay trong Unity.
-3. Chọn **VR Boxing → Integration → Build Integrated Windows** để xuất `Builds/Integrated-Windows/VRBoxing-Integrated.exe`. Khi gửi game, nén toàn bộ thư mục `Integrated-Windows`.
+3. Chọn **VR Boxing → Integration → Build Integrated Windows** để xuất `Builds/Integrated-Windows/Ximi-VR-Boxing.exe`. Khi gửi game, nén toàn bộ thư mục `Integrated-Windows`.
 4. Để đóng gói mã nguồn cho nhóm, chạy `.\Tools\Package-Project.ps1` bằng PowerShell từ thư mục gốc. Script tạo `Ximi-VR-Boxing-Project.zip` bên cạnh thư mục dự án. Gói này chứa cả thư mục `Assets` trên máy. Hãy kiểm tra tài nguyên riêng trước khi chia sẻ công khai.
 
 ## Quest 3 và OpenXR
@@ -181,7 +238,9 @@ Tham khảo [quy trình phát triển cho Meta Quest](https://docs.unity3d.com/6
 
 Thư mục [Integration](Assets/VRBoxing/Integration) ghép ba phần vào một cảnh, điều khiển tư thế và gắn vùng trúng đòn lên nhân vật. [Khoa/Core](Assets/VRBoxing/Khoa/Core) chứa luật trận bằng C# độc lập với Unity. [Khoa/Storage](Assets/VRBoxing/Khoa/Storage) quản lý hồ sơ, hiệp đấu và SQLite.
 
-### Từ cú đấm đến kết quả trận
+### Từ cú đấm đến kết quả trận AI
+
+[Stamina.cs](Assets/VRBoxing/Khoa/Core/Stamina.cs) quản lý thể lực. Khi võ sĩ chuẩn bị tung đòn, `GameManager.CommitSwing` kiểm tra và trừ chi phí một lần, kể cả khi cú đấm sau đó không trúng.
 
 1. `PlayerTracking` đọc đầu vào. Với tay được theo dõi, `PunchDetector` lọc vận tốc, kiểm tra quãng tiến và yêu cầu thu tay trước cú tiếp theo. Mỗi [Punch](Assets/VRBoxing/Duy/Punch.cs) có `PunchId` riêng, tay, tốc độ, sát thương gốc, bên tấn công và găng nguồn.
 2. `Glove` quét quãng đường găng di chuyển giữa hai mẫu. `HitBox` chuyển vùng va chạm cho `Fighter`. Võ sĩ kiểm tra trạng thái giao đấu, phe, trận và mã đòn. Mọi vùng của một võ sĩ dùng chung `HashSet<Guid>` để ngăn trừ máu hai lần.
@@ -249,6 +308,26 @@ Khi đổi Animator, đối chiếu giá trị `CombatState` với `EnemyAI.Stat
 
 ## Kiểm thử
 
+[GitHub Actions](.github/workflows/arena-checks.yml) chạy kiểm thử luật trận, thể lực, địa chỉ kết nối, SQLite, máy chủ và hai máy khách C#. Sau đó, máy Windows mở gói phát hành để kiểm tra tiêu đề, phiên bản, menu và địa chỉ mặc định. Bước kiểm tra trực tuyến chỉ đọc phản hồi khởi tạo WebSocket, không đăng nhập tài khoản Google. Nếu dịch vụ tạm ngừng, bước này ghi cảnh báo.
+
+Khi đã mở một trong các tệp Start trên Windows, chạy từ thư mục gốc của dự án trong PowerShell với .NET SDK 8.
+
+```powershell
+.\Server\.venv\Scripts\python.exe -m unittest discover -s Server -v
+dotnet run --project Tools/ArenaTests/ArenaTests.csproj
+```
+
+Bộ 16 kiểm thử Python tự mở các máy chủ tạm. Bộ ArenaTests dùng hai máy khách C# kết nối tới máy chủ đang chạy ở cổng 8787. Hãy để hàng chờ khách trống khi chạy thử. Các ca Google dùng phản hồi mô phỏng và khóa thử cục bộ. Cần dùng tài khoản thật để kiểm tra bước đồng ý trong trình duyệt.
+
+| Thử trực tiếp trong Unity | Kết quả mong đợi |
+| --- | --- |
+| Đấm hụt, hủy động tác F2, đợi hồi, đổi hiệp | Mất đúng thể lực khi tung đòn, không mất khi hủy, hồi đúng ngưỡng và đặt lại hai bên |
+| Cho bot Khó đánh liên tục, sau đó tạm dừng | Thể lực bot giảm khi ra đòn, không hồi khi tạm dừng |
+| Mở hai cửa sổ, một bên tìm rồi hủy | Không tự ghép với phiên đã hủy. Tìm lại ở cả hai cửa sổ để vào cùng trận |
+| Đấm, nghiêng Q/E, đỡ, KO hoặc hết ba hiệp | HP, thể lực và tổng điểm hiển thị đối xứng. Chuông phát một lần khi chuyển hiệp |
+| Đóng một cửa sổ giữa trận, về menu rồi đấu AI | Bên còn lại thấy thông báo, bot hoạt động lại, lịch sử cũ được giữ nguyên |
+| Thử Google với hai tài khoản và một lần nhập sai mã | Chỉ ghép tài khoản sau khi xác nhận đúng. Đăng xuất xong có thể trở lại hàng chờ khách |
+
 Từ thư mục gốc, dùng **.NET SDK 8** để kiểm tra luật trận và SQLite trong thư mục tạm. Người chỉ chơi bản Windows không cần cài SDK.
 
 ```powershell
@@ -295,12 +374,26 @@ Trong một lần đóng gói Android trước đây, Gradle báo `Unable to est
 
 </details>
 
-## Video demo
+## Video demo phiên bản trước
 https://youtu.be/eiswt6RK0b8
 
 ## Nhật ký thay đổi
 
+### v3.0 · PvP trực tuyến, Google và thể lực
+
+**Chơi trên Windows x64** bằng cách tải `Ximi-VR-Boxing-v3.0-Windows-x64.zip`, giải nén toàn bộ rồi mở `Ximi-VR-Boxing.exe`. Mỗi máy chọn **PVP / GOOGLE → ĐĂNG NHẬP GOOGLE**, nhập mã 6 số từ trình duyệt, bấm **XÁC NHẬN → TÌM TRẬN • GOOGLE**. Hai người dùng hai tài khoản Google khác nhau.
+
+- Kết nối tự động đến Ximi Online trên Render và thử lại khi máy chủ đang khởi động. Người chơi có thể dùng hai mạng Internet khác nhau.
+- Ghép trận 1v1, đồng bộ vị trí, đòn đánh, máu, điểm và thể lực. Giữ chế độ tập qua LAN và đấu với AI ngoại tuyến.
+- Thêm thanh thể lực cho người chơi và đối thủ. Mỗi loại đòn có chi phí riêng, kể cả khi đấm hụt.
+- Đổi tiêu đề cửa sổ và tệp chạy thành Ximi-VR-Boxing. Thêm tùy chọn `-ximi-online` để mở thẳng phòng chờ.
+- Tiếp tục dùng dữ liệu SQLite ở thư mục sản phẩm cũ khi chưa có cơ sở dữ liệu mới.
+
+Gói Windows dùng Unity Player và tài nguyên đã đóng gói của v2.0 cùng mã C# biên dịch lại từ v3.0 và thông tin sản phẩm mới. Gói mã nguồn công khai không kèm model và hoạt ảnh gốc. [So sánh v2.0 với v3.0](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/compare/v2.0...v3.0).
+
 ### [v2.0 · Điều khiển từng găng và nghiêng né](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/tag/v2.0)
+
+[Bản Windows x64 v2.0 cũ](https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/download/v2.0/Ximi-VR-Boxing-v2.0-Windows-x64.zip) chỉ có chế độ đấu với máy.
 
 - Điều khiển trực tiếp từng găng bằng nút chuột cùng bên. Kéo đa hướng, thay đổi độ cao và tầm theo chiều dọc, rồi thả để đấm. Mỗi tay ghi nhớ tầm riêng trong hiệp.
 - Rê chuột tự do để nhìn quanh. Khi kéo găng, góc nhìn được giữ ổn định. Bỏ bước chọn thiết bị bằng phím số, Tab và chỉnh tầm bằng con lăn.

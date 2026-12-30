@@ -77,6 +77,11 @@ namespace VRBoxing.Integration
                 Mathf.Lerp(.35f, .32f, cover) + .09f * crouchWeight - .045f * recoil);
             Vector3 fist = root.TransformPoint(local * scale);
             if (attacking) fist = enemy.HandTarget(fist);
+            if (enemy.Remote)
+            {
+                fist = enemy.RemoteHand(hand);
+                reach = Mathf.InverseLerp(.35f,.80f,Vector3.Dot(fist-root.position,root.forward));
+            }
             Quaternion gloveRotation = root.rotation * Quaternion.Euler(
                 Mathf.Lerp(Mathf.Lerp(-58f, -50f, cover), 0f, reach),
                 side * Mathf.Lerp(-16f, 0f, reach), side * 10f * (1f - reach));
@@ -129,6 +134,12 @@ namespace VRBoxing.Integration
             animator.bodyPosition += (Vector3.up * (breath + bob - .43f * crouchWeight - .025f * guardWeight) +
                 root.forward * (.085f * crouchWeight + .18f * enemy.PunchReach - .025f * enemy.aiFighter.GuardImpact) +
                 root.right * shift) * enemy.BodyScale;
+            if (enemy.Remote)
+            {
+                animator.bodyPosition += enemy.Lean * .45f;
+                animator.bodyRotation = Quaternion.AngleAxis(-58f * Vector3.Dot(enemy.Lean,root.right),
+                    root.forward) * animator.bodyRotation;
+            }
             animator.bodyRotation = Quaternion.AngleAxis(punchTurn + Mathf.Sin(breathTime) * 2.2f, Vector3.up) *
                 Quaternion.AngleAxis(11f * crouchWeight + 7f * enemy.PunchReach + 3f * guardWeight, root.right) *
                 animator.bodyRotation;

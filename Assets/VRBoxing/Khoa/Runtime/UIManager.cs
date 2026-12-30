@@ -76,6 +76,17 @@ namespace VRBoxing.Khoa
             foreach (var fighter in FindObjectsByType<Fighter>(FindObjectsSortMode.None))
                 if (fighter.matchBridge.side == FighterSide.Player) player = fighter;
             Refresh();
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-ximi-online") >= 0)
+                OpenOnlineLobby();
+#endif
+            Debug.Log($"Ximi menu ready | {Application.productName} | {Application.version} | {Net.Endpoint}");
+        }
+
+        private void OpenOnlineLobby()
+        {
+            Net.Open();
+            dirty = true;
         }
 
         private void Update()
@@ -204,40 +215,44 @@ namespace VRBoxing.Khoa
             Readable(menuHint, 15);
             MakeButton(menu.transform, "LỊCH SỬ THI ĐẤU", 88, 435, 406, 58, ShowHistory, RecordBlue);
             MakeButton(menu.transform, "BẢNG XẾP HẠNG", 560, 435, 452, 58, ShowRanks, RecordBlue);
-            MakeButton(menu.transform, "BẮT ĐẦU TRẬN", 88, 508, 406, 76, StartNamedMatch, new Color(.06f,.37f,.77f));
-            Button sound = MakeButton(menu.transform, "", 560, 508, 238, 76, ToggleSound);
+            MakeButton(menu.transform, "ĐẤU VỚI AI", 88, 508, 406, 76, StartNamedMatch, new Color(.06f,.37f,.77f));
+            mainOnline = MakeButton(menu.transform, "PVP  /  GOOGLE", 560,508,452,76,
+                OpenOnlineLobby, Jade).GetComponentInChildren<Text>();
+            Readable(mainOnline,16);
+            Button sound = MakeButton(menu.transform, "", 88, 668, 406, 43, ToggleSound);
             muteText = sound.GetComponentInChildren<Text>();
-            MakeButton(menu.transform, "THOÁT", 812, 508, 200, 76, QuitGame, new Color(.35f,.13f,.17f));
+            MakeButton(menu.transform, "THOÁT", 560, 668, 452, 43, QuitGame, new Color(.35f,.13f,.17f));
             modeLabel = MakeButton(menu.transform, "", 88, 600, 406, 57,
                 () => tracking?.ToggleSimulation()).GetComponentInChildren<Text>();
             MakeButton(menu.transform, "−", 560, 600, 70, 57, () => matchAudio?.AdjustArena(-20));
             arenaLabel = Label(menu.transform, "", 635, 600, 302, 57, 19, Ice, bold, middle);
             MakeButton(menu.transform, "+", 942, 600, 70, 57, () => matchAudio?.AdjustArena(20));
-            Label(menu.transform, "Chọn tên võ sĩ để đổi người chơi. Kết quả được lưu trên thiết bị này.",
-                70, 669, 960, 37, 18, Muted, FontStyle.Normal, middle);
 
             hud = Group("Match HUD", content);
             var devicePanel = Box(hud.transform, "Simulator controls", 425, 705, 660, 44, new Color(.024f,.042f,.08f,.86f));
             deviceLabel = Label(devicePanel.transform, "", 6, 0, 648, 44, 16, Ice, bold, middle);
-            Box(hud.transform, "Player card", 18, 15, 406, 90, Navy);
-            Box(hud.transform, "Enemy card", 676, 15, 406, 90, Navy);
+            Box(hud.transform, "Player card", 18, 15, 406, 118, Navy);
+            Box(hud.transform, "Enemy card", 676, 15, 406, 118, Navy);
             Box(hud.transform, "Clock", 465, 15, 170, 61, Navy);
             Label(hud.transform, "BẠN", 38, 19, 92, 32, 21, Ice, bold);
-            Label(hud.transform, "ĐỐI THỦ", 696, 19, 115, 32, 21, Coral, bold);
+            enemyCaption = Label(hud.transform, "ĐỐI THỦ", 696, 19, 192, 32, 21, Coral, bold);
+            Readable(enemyCaption,13);
+            BuildEnergy(hud.transform,38,out myEnergy,out myEnergyText);
+            BuildEnergy(hud.transform,696,out theirEnergy,out theirEnergyText);
             playerHealthText = Label(hud.transform, "", 236, 19, 166, 32, 20, Color.white, bold, right);
             enemyHealthText = Label(hud.transform, "", 894, 19, 166, 32, 20, Color.white, bold, right);
             playerBar = HealthBar(hud.transform, 38, 52, Ice);
             enemyBar = HealthBar(hud.transform, 696, 52, Coral);
-            playerScore = Label(hud.transform, "", 38, 73, 140, 29, 17, Muted, bold);
-            enemyScore = Label(hud.transform, "", 696, 73, 140, 29, 17, Muted, bold);
-            defenceLabel = Label(hud.transform, "", 131, 73, 198, 29, 16, Color.white, bold, middle);
-            impactLabel = Label(hud.transform, "", 789, 73, 198, 29, 16, Color.white, bold, middle);
-            comboLabel = Label(hud.transform, "", 808, 16, 130, 36, 16, Accent, bold, middle);
+            playerScore = Label(hud.transform, "", 38, 98, 140, 29, 17, Muted, bold);
+            enemyScore = Label(hud.transform, "", 696, 98, 140, 29, 17, Muted, bold);
+            defenceLabel = Label(hud.transform, "", 163, 98, 231, 29, 16, Color.white, bold, middle);
+            impactLabel = Label(hud.transform, "", 825, 98, 231, 29, 16, Color.white, bold, middle);
+            comboLabel = Label(hud.transform, "", 432, 78, 236, 36, 16, Accent, bold, middle);
             roundText = Label(hud.transform, "", 465, 16, 170, 23, 16, Accent, bold, middle);
             clockText = Label(hud.transform, "", 465, 34, 170, 42, 31, Color.white, bold, middle);
             aimDot = Box(hud.transform, "Aim", 547, 377, 6, 6, new Color(.01f,.02f,.05f,.50f)).gameObject;
             Box(aimDot.transform, "Sight", 1.5f, 1.5f, 3, 3, new Color(1f,1f,1f,.86f));
-            pauseHint = Label(hud.transform, "ESC   TẠM DỪNG", 18, 714, 240, 31, 15, Color.white, bold);
+            pauseHint = Label(hud.transform, "ESC   TẠM DỪNG", 18, 714, 395, 31, 15, Color.white, bold);
             pauseHint.gameObject.AddComponent<Shadow>();
             phasePanel = Group("Countdown rest and pause", hud.transform);
             Box(phasePanel.transform, "Phase card", 310, 212, 480, 192, Navy);
@@ -271,10 +286,16 @@ namespace VRBoxing.Khoa
             Box(resultPanel.transform, "Result card", 200, 195, 700, 445, Navy);
             resultTitle = Label(resultPanel.transform, "", 225, 225, 650, 75, 50, Accent, FontStyle.Bold, TextAnchor.MiddleCenter);
             resultDetail = Label(resultPanel.transform, "", 235, 315, 630, 145, 25, Color.white, FontStyle.Normal, TextAnchor.MiddleCenter);
-            MakeButton(resultPanel.transform, "CHƠI LẠI", 245, 505, 285, 70, gameManager.Replay, new Color(.06f,.37f,.77f));
-            MakeButton(resultPanel.transform, "VỀ MENU", 570, 505, 285, 70, gameManager.ReturnToMenu);
+            replayCaption = MakeButton(resultPanel.transform, "CHƠI LẠI", 245, 505, 285, 70, gameManager.Replay,
+                new Color(.06f,.37f,.77f)).GetComponentInChildren<Text>();
+            MakeButton(resultPanel.transform, "VỀ MENU", 570, 505, 285, 70, () =>
+            {
+                gameManager.ReturnToMenu();
+                Net.Back();
+            });
 
             BuildRecords();
+            BuildArena();
             MenuPointerInput pointer = root.AddComponent<MenuPointerInput>();
             pointer.ui = this;
 #if ENABLE_INPUT_SYSTEM
@@ -318,6 +339,15 @@ namespace VRBoxing.Khoa
             MatchController m = gameManager.Match;
             bool inMenu = m.Phase == MatchPhase.Menu;
             RefreshRecords(inMenu);
+            RefreshArena(inMenu);
+            bool duel = gameManager.InDuel;
+            if (!inMenu)
+            {
+                Energy(gameManager.Blue,myEnergy,myEnergyText);
+                Energy(gameManager.Red,theirEnergy,theirEnergyText);
+                enemyCaption.text = duel ? Net.Opponent : "ĐỐI THỦ";
+                replayCaption.text = duel ? "PHÒNG PVP" : "CHƠI LẠI";
+            }
             hud.SetActive(!inMenu);
             const string guide = "WASD di chuyển    •    Rê chuột để nhìn\nQ / E nghiêng né trái / phải\nJ / K hoặc chuột trái / phải để đấm\nShift đỡ    •    C hạ người\nShift + J / K móc ngang\nShift + J + K móc lên    •    Esc tạm dừng";
             bool sim = tracking != null && tracking.Simulating;
@@ -342,13 +372,14 @@ namespace VRBoxing.Khoa
                 : IsWorldSpace ? VRBoxing.Duy.PlayerTracking.VRControlsHint : guide;
             if (notice != null && (inMenu || m.IsPaused)) controls = notice + "\n" + controls;
             pauseHint.text = sim ? "P   TẠM DỪNG" : "ESC   TẠM DỪNG";
+            if (duel) pauseHint.text = Net.ExitPrompt ? "NHẤN ESC LẦN NỮA ĐỂ RỜI TRẬN" : "PVP   •   ESC HAI LẦN ĐỂ RỜI";
             menuHint.text = demo != null ? "Thử giao đấu bằng các nút trên màn hình." : controls;
             desktopHint.text = controls;
             pauseCard.SetActive(m.IsPaused && demo == null);
             desktopHint.gameObject.SetActive(pauseCard.activeSelf);
             commandRow.GetComponent<RectTransform>().anchoredPosition = IsWorldSpace ? Vector2.zero : new Vector2(114f, 0f);
             aimDot.SetActive(!IsWorldSpace && m.CombatEnabled && demo == null);
-            pauseHint.gameObject.SetActive(aimDot.activeSelf);
+            pauseHint.gameObject.SetActive(duel && m.Phase != MatchPhase.Finished || aimDot.activeSelf);
             commandRow.SetActive(m.Phase != MatchPhase.Finished && (m.IsPaused || IsWorldSpace || demo != null));
             recenterButton.SetActive(IsWorldSpace);
             if (m.Phase != MatchPhase.Fighting)
@@ -397,6 +428,7 @@ namespace VRBoxing.Khoa
             knockout.enabled = finished && Time.unscaledTime < resultAt;
             resultPanel.SetActive(finished && !knockout.enabled);
             demoPanel.SetActive(demo != null && m.CombatEnabled);
+            pauseButton.gameObject.SetActive(!duel);
             pauseButton.interactable = !finished;
             pauseText.text = m.IsPaused ? "TIẾP TỤC" : "TẠM DỪNG";
             if (m.IsPaused)
@@ -423,7 +455,7 @@ namespace VRBoxing.Khoa
                 resultTitle.color = m.Winner == MatchWinner.Player ? Ice :
                     m.Winner == MatchWinner.Enemy ? Coral : Color.white;
                 resultDetail.text = reason + "\nBạn  " + m.PlayerScore + "     /     " + m.EnemyScore + "  Đối thủ" +
-                    (demo == null ? "\n\nTrúng  " + landed + "     •     Đỡ  " + guarded + "     •     Chuỗi dài nhất  " + longestChain :
+                    (duel ? "\n\nPvP   •   " + Net.Opponent : demo == null ? "\n\nTrúng  " + landed + "     •     Đỡ  " + guarded + "     •     Chuỗi dài nhất  " + longestChain :
                      "\nĐiểm cao nhất  " + gameManager.BestScore);
             }
         }

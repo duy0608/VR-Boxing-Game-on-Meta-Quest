@@ -1,0 +1,99 @@
+name: Ximi multiplayer checks
+on:
+  push:
+    branches: [feature/stamina-google-pvp, main]
+    paths:
+      - 'Assets/VRBoxing/**'
+      - 'Tools/**'
+      - 'ProjectSettings/ProjectSettings.asset'
+      - 'Server/**'
+      - '.github/workflows/arena-checks.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check stamina, match phases and SQLite
+        run: dotnet run --project Tools/RecordsTests/RecordsTests.csproj
+      - name: Run server tests on loopback
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r Server/requirements.txt
+          .venv/bin/python -m unittest discover -s Server -v
+      - name: Match two C# clients against the local Python server
+        run: |
+          .venv/bin/python Server/server.py &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --silent --fail --retry 6 --retry-connrefused http://127.0.0.1:8787/health
+          dotnet run --project Tools/ArenaTests/ArenaTests.csproj
+      - name: Build v3.0 managed code with the released Windows player references
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          # Use only the managed references from this project's pinned Windows release.
+          # Never mix the old Assembly-CSharp with the newly compiled scripts.
+          curl -fsSL --retry 2 "https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/download/v2.0/Ximi-VR-Boxing-v2.0-Windows-x64.zip" -o "$work/base.zip"
+          echo "a79668d92e7bfea236b71e2d9835ff9d2ada26b33fe9b27392235570019ef85b  $work/base.zip" | sha256sum -c -
+          unzip -qj "$work/base.zip" '*/Managed/*.dll' -x '*/Managed/Assembly-CSharp*.dll' -d "$work/refs"
+          sdk="$(dotnet --version)"
+          compiler="$(dirname "$(readlink -f "$(command -v dotnet)")")/sdk/$sdk/Roslyn/bincore/csc.dll"
+          args=()
+          for lib in "$work"/refs/*.dll; do args+=("-r:$lib"); done
+          mapfile -d '' sources < <(find Assets/VRBoxing -name '*.cs' ! -path '*/Editor/*' -print0)
+          dotnet "$compiler" -noconfig -nostdlib+ -target:library -deterministic+ -optimize+ -langversion:9.0 -out:"$work/Assembly-CSharp.dll" \
+            -define:UNITY_STANDALONE_WIN,UNITY_STANDALONE,ENABLE_INPUT_SYSTEM,UNITY_6000_0_OR_NEWER \
+            "${args[@]}" "${sources[@]}"
+          python3 Tools/PackageWindows.py "$work/base.zip" "$work/Assembly-CSharp.dll" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ximi-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+  windows:
+    needs: test
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ximi-Windows-x64
+          path: dist
+      - name: Launch the game and check the title and menu
+        shell: pwsh
+        run: ./Tools/SmokeWindows.ps1 -Online
+
+  # Only the transition from the reviewed v2 main commit can publish v3.0.
+  publish:
+    needs: windows
+    if: github.repository == 'duy0608/VR-Boxing-Game-on-Meta-Quest' && github.ref == 'refs/heads/main' && github.event.before == '9e4b591d5210b262a7e31051863bce61f90a286f'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Ximi-Windows-x64
+          path: dist
+      - name: Publish the tested build for the merged commit
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          gh release create v3.0 Ximi-VR-Boxing-v3.0-Windows-x64.zip SHA256SUMS.txt CHANGELOG.md \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Ximi-VR-Boxing v3.0 · PvP Online, Google và thể lực" --notes-file CHANGELOG.md --latest

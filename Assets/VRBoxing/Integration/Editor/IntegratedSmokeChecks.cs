@@ -181,6 +181,7 @@ namespace VRBoxing.Integration.Editor
             manager.settings.CountdownSeconds = 0f;
             manager.settings.Difficulty = Difficulty.Easy;
             manager.StartMatch();
+            Require(manager.Blue.Value == 100 && manager.Red.Value == 100, "Fresh stamina in both corners");
             Require(player.CanFight && enemy.CanFight, "Both fighters were enabled through FighterBridge");
             enemySpawn = enemy.transform.position;
             playerBodyStart = playerBody.transform.position;
@@ -196,6 +197,7 @@ namespace VRBoxing.Integration.Editor
                 detector.Sample(true, .02f);
             }
             Require(enemy.CurrentHealth < enemy.MaxHealth && player.Combo == 1, "Tracked punch applies exactly one hit");
+            Require(manager.Blue.Value < 100 && manager.Red.Value == 100, "One XR swing charges only the player");
             Require(detector.Current != null && !head.OnHit(detector.Current), "Same GUID cannot hit head after body");
             Require(!playerBody.OnHit(detector.Current), "Same-side hit must be rejected even if called directly");
             detector.ResetSampling();
@@ -278,6 +280,7 @@ namespace VRBoxing.Integration.Editor
             Require(manager.Match.CurrentRound.Number == 2 && enemy.CurrentHealth == enemy.MaxHealth &&
                 manager.Match.EnemyHealth == enemy.MaxHealth && player.Combo == 0 &&
                 manager.Match.PlayerScore == scoreBeforeReset, "Round reset restores fighter and HUD health while preserving score");
+            Require(manager.Blue.Value == 100 && manager.Red.Value == 100, "Stamina resets for the next round");
             Debug.Log("INTEGRATION PASS: guard multiplier and points, pause gate, round reset and retained score");
             bodyAtRoundStart = body.transform.position;
             playerBody.transform.position = playerBodyStart + new Vector3(3f, 0f, 2f);

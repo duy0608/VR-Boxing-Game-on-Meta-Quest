@@ -117,6 +117,7 @@ namespace VRBoxing.Phung
 
         public void ResetForRound(float _)
         {
+            hasFrame = false;
             punchCycle = 0;
             staggerCooldown = missedReach = 0f;
             if (abdomen == null)
@@ -134,8 +135,66 @@ namespace VRBoxing.Phung
             CancelAttack();
         }
 
+        // Reuse the opponent rig in a network room. Neither AI decisions nor local
+        // attack colliders run while its limbs follow the other player's pose.
+        internal bool Remote { get; private set; }
+        private bool hasFrame;
+        private Vector3 netRoot, netHead, netLeft, netRight, handL, handR;
+        private float netYaw;
+        internal Vector3 Lean { get; private set; }
+        internal Vector3 RemoteHand(HandSide side) => side == HandSide.Left ? handL : handR;
+
+        internal void BeginRemote()
+        {
+            CancelAttack();
+            hasFrame = false;
+            Remote = true;
+        }
+
+        internal void EndRemote()
+        {
+            Remote = hasFrame = false;
+            Lean = PlanarVelocity = Vector3.zero;
+            CrouchWeight = 0f;
+            CancelAttack();
+        }
+
+        internal void SetRemote(Vector3 root, float yaw, Vector3 head, Vector3 left, Vector3 right, int guard)
+        {
+            netRoot = root;
+            netYaw = yaw;
+            netHead = head;
+            netLeft = left;
+            netRight = right;
+            if (!hasFrame)
+            {
+                transform.SetPositionAndRotation(root, Quaternion.Euler(0f,yaw,0f));
+                handL = left;
+                handR = right;
+                hasFrame = true;
+            }
+            aiFighter.SetDefending(guard != 0, guard == 2);
+        }
+
+        private void RemoteStep()
+        {
+            if (!hasFrame || aiFighter.IsKnockedOut) return;
+            float dt = Time.unscaledDeltaTime;
+            float t = 1f - Mathf.Exp(-32f * dt);
+            var previous = transform.position;
+            transform.SetPositionAndRotation(Vector3.Lerp(previous, netRoot, t),
+                Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f,netYaw,0f), t));
+            PlanarVelocity = Vector3.ClampMagnitude((transform.position - previous) / Mathf.Max(.001f,dt), 2f);
+            handL = Vector3.Lerp(handL,netLeft,t);
+            handR = Vector3.Lerp(handR,netRight,t);
+            Lean = Vector3.Lerp(Lean,Vector3.ProjectOnPlane(netHead-netRoot,Vector3.up),t);
+            CrouchWeight = Mathf.Lerp(CrouchWeight, Mathf.InverseLerp(1.68f,1.25f,netHead.y),t);
+            hitRecovery = Mathf.Max(0f,hitRecovery-dt);
+        }
+
         private void OnFighterHit()
         {
+            if (Remote) { if (!aiFighter.WasBlocked && aiFighter.ReelingHit) hitRecovery = .25f; return; }
             if (aiFighter.IsKnockedOut) { CancelAttack(); return; }
             if (!aiFighter.animateHitReactions || !aiFighter.ReelingHit) return;
             // A rapid second hit still deals full damage, but cannot keep restarting
@@ -154,6 +213,7 @@ namespace VRBoxing.Phung
 
         private void Update()
         {
+            if (Remote) { RemoteStep(); return; }
             PlanarVelocity = Vector3.zero;
             if (!aiFighter.CanFight) return;
             if (!player.CanFight || (playerTracking != null && playerTracking.isActiveAndEnabled && !playerTracking.HeadTracked))
@@ -286,6 +346,7 @@ namespace VRBoxing.Phung
 
         private void LateUpdate()
         {
+            if (Remote) return;
             if (!aiFighter.CanFight || !player.CanFight || IsReeling) return;
             float delta = Time.unscaledDeltaTime;
             timer += delta;
@@ -295,7 +356,7 @@ namespace VRBoxing.Phung
             {
                 case State.Idle:
                     if (attackDelay <= 0f) attackDelay = profile.x;
-                    if (timer >= attackDelay && PlayerInRange(1.22f))
+                    if (timer >= attackDelay && bridge.gameManager.Red.CanSpend(Stamina.Jab) && PlayerInRange(1.22f))
                     {
                         guardLow = false;
                         Enter(State.Guard);
@@ -328,7 +389,7 @@ namespace VRBoxing.Phung
                     break;
                 case State.Recovery:
                     if (timer < PlayerTracking.PunchRetraction) break;
-                    if (!followUp && difficulty > 0 && !lowPunch && PlayerInRange(1.02f) &&
+                    if (bridge.gameManager.Red.CanSpend(Stamina.Jab) && !followUp && difficulty > 0 && !lowPunch && PlayerInRange(1.02f) &&
                         Random.value < (difficulty == 1 ? .32f : .55f))
                     {
                         followUp = true;
@@ -356,7 +417,7 @@ namespace VRBoxing.Phung
 
         private void ChooseAttack()
         {
-            if (!PlayerInRange(1.24f) || Vector3.Angle(transform.forward,
+            if (!bridge.gameManager.Red.CanSpend(Stamina.Jab) || !PlayerInRange(1.24f) || Vector3.Angle(transform.forward,
                 Vector3.ProjectOnPlane(PlayerCenter() - transform.position, Vector3.up)) > 32f)
             {
                 CancelAttack();
@@ -389,7 +450,7 @@ namespace VRBoxing.Phung
             target = previousFist + Vector3.ClampMagnitude(aimPoint + prediction - previousFist, maxReach * BodyScale);
             currentPunch = new Punch(AttackHand, Mathf.Max(.1f, Vector3.Distance(previousFist, target) / strikeSeconds),
                 damage, bridge);
-            bridge.gameManager.NotifySwing(currentPunch);
+            if (!bridge.gameManager.CommitSwing(currentPunch)) { CancelAttack(); return; }
             Enter(State.Strike);
         }
 

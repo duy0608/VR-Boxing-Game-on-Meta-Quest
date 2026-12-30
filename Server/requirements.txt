@@ -1,0 +1,2 @@
+aiohttp>=3.13.3,<4
+PyJWT[crypto]>=2.12.1,<3
