@@ -76,6 +76,7 @@ namespace VRBoxing.Khoa
             foreach (var fighter in FindObjectsByType<Fighter>(FindObjectsSortMode.None))
                 if (fighter.matchBridge.side == FighterSide.Player) player = fighter;
             Refresh();
+            Debug.Log($"Ximi menu ready | {Application.productName} | {Application.version} | {Net.Endpoint}");
         }
 
         private void Update()

@@ -64,6 +64,16 @@ namespace VRBoxing.Khoa
             }
             Online = new OnlineMatch(this);
             var file = System.IO.Path.Combine(Application.persistentDataPath, "Ximi", "VRBoxing_Ximi.db");
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+            // Changing the Unity product name moves persistentDataPath. Keep existing local
+            // match history in its original SQLite file, including any transaction sidecars.
+            var parent = System.IO.Directory.GetParent(Application.persistentDataPath);
+            if (parent != null && !System.IO.File.Exists(file))
+            {
+                var previous = System.IO.Path.Combine(parent.FullName, "Khoa-VR-Boxing", "Ximi", "VRBoxing_Ximi.db");
+                if (System.IO.File.Exists(previous)) file = previous;
+            }
+#endif
             Records = new MatchRecorder(Match, new MatchDatabase(file),
                 e => Debug.LogWarning("VR Boxing – SQLite: " + e.Message, this));
             BestScore = Mathf.Max(0, PlayerPrefs.GetInt(BestScoreKey, 0));

@@ -202,7 +202,7 @@ namespace VRBoxing.Integration.Editor
         [MenuItem(Menu + "Build Integrated Windows")]
         public static void BuildWindows()
         {
-            string path = Path.GetFullPath("Builds/Integrated-Windows/VRBoxing-Integrated.exe");
+            string path = Path.GetFullPath("Builds/Integrated-Windows/Ximi-VR-Boxing.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

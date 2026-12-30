@@ -1,5 +1,4 @@
 using System;
-using System.Net;
 using UnityEngine;
 using VRBoxing.Phung;
 using VRBoxing.Duy;
@@ -28,8 +27,12 @@ namespace VRBoxing.Khoa
     // One connection owns one account and at most one queue ticket/room.
     internal sealed class OnlineMatch : IDisposable
     {
-        private const string ServerKey = "Ximi.ArenaEndpoint";
-        private const string Local = "ws://127.0.0.1:8787/ws";
+        private float retryAt, wakeUntil;
+        private bool loginOnConnect;
+        internal string Endpoint { get; private set; } = ArenaRouting.Online;
+        internal bool Cloud => Endpoint == ArenaRouting.Online;
+        internal bool Connecting => !Connected && (wire != null || retryAt > 0);
+        internal bool LoginPending => loginOnConnect;
         private readonly GameManager manager;
         private ArenaSocket wire;
         private PlayerTracking tracking;
@@ -39,7 +42,7 @@ namespace VRBoxing.Khoa
         private int seq, pendingStrike, round;
         private string room;
         internal bool Panel, Connected, Google, Guests, Queued, Signing, NeedPin;
-        internal string Account = "", Opponent = "", Status = "", Endpoint;
+        internal string Account = "", Opponent = "", Status = "";
         internal bool InMatch => room != null;
         internal bool ExitPrompt => Time.realtimeSinceStartup < exitUntil;
         internal bool Busy => Queued || joining;
@@ -48,53 +51,54 @@ namespace VRBoxing.Khoa
         internal OnlineMatch(GameManager game)
         {
             manager = game;
-            Endpoint = PlayerPrefs.GetString(ServerKey, Local);
         }
 
         internal void Open()
         {
             Panel = true;
-            if (wire == null) Connect(Endpoint);
+            if (wire == null || !Cloud) OnlineServer();
         }
 
-        internal void Connect(string address)
+        internal void OnlineServer() => Connect(ArenaRouting.Online);
+        internal void LocalServer() => Connect(ArenaRouting.Local);
+        internal void Retry() => Connect(Endpoint);
+
+        internal void PasteLan(string address)
+        {
+            if (Cloud) return;
+            if (ArenaRouting.TryLan(address, out var endpoint)) Connect(endpoint);
+            else Status = "Hãy sao chép IPv4 của máy chủ LAN, ví dụ 192.168.1.20.";
+        }
+
+        private void Connect(string endpoint)
         {
             if (InMatch || Busy || Signing) return;
-            string raw = (address ?? "").Trim();
-            if (raw.Length == 0 || raw.Length > 256) { Status = "Chép địa chỉ máy chủ rồi bấm Dán địa chỉ."; return; }
-            if (!raw.Contains("://"))
-                raw = "ws://" + raw + (raw.Contains(":") ? "" : ":8787") + "/ws";
-            if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri) || uri.UserInfo != "" ||
-                uri.Query != "" || uri.Fragment != "" || (uri.AbsolutePath != "/" && uri.AbsolutePath != "/ws") ||
-                (uri.Scheme != "wss" && !(uri.Scheme == "ws" && IsPrivate(uri))))
-            {
-                Status = "Dùng IP LAN (ví dụ 192.168.1.20) hoặc wss://tên-miền/ws.";
-                return;
-            }
             Dispose();
-            Endpoint = uri.GetLeftPart(UriPartial.Authority) + "/ws";
-            PlayerPrefs.SetString(ServerKey, Endpoint);
+            Endpoint = endpoint;
             previousBackground = Application.runInBackground;
             Application.runInBackground = true;
-            Status = "Đang kết nối…";
+            wakeUntil = Time.realtimeSinceStartup + (Cloud ? ArenaRouting.WakeWindow : 0f);
+            Status = Cloud ? "Đang kết nối Ximi Online…" : "Đang kết nối phòng tập…";
+            StartSocket();
+        }
+
+        private void StartSocket()
+        {
+            retryAt = 0;
             lastSeen = Time.realtimeSinceStartup;
             nextPing = lastSeen + 2;
             wire = new ArenaSocket(new Uri(Endpoint));
         }
 
-        private static bool IsPrivate(Uri uri)
-        {
-            if (uri.IsLoopback) return true;
-            if (!IPAddress.TryParse(uri.Host, out var ip)) return false;
-            var b = ip.GetAddressBytes();
-            return b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 ||
-                b[0] == 172 && b[1] >= 16 && b[1] <= 31);
-        }
-
-        internal void LocalServer() => Connect(Local);
         private void Post(ArenaPacket p) => wire?.Post(JsonUtility.ToJson(p));
         internal void Login()
         {
+            if (Connecting && Cloud)
+            {
+                loginOnConnect = !loginOnConnect;
+                Status = loginOnConnect ? "Sẽ mở Google khi máy chủ sẵn sàng." : "Đang kết nối Ximi Online…";
+                return;
+            }
             if (Signing || Account.Length > 0)
             {
                 Post(new ArenaPacket { type="logout" });
@@ -145,6 +149,7 @@ namespace VRBoxing.Khoa
             if (Busy) Cancel();
             if (Signing) Login();
             Panel = false;
+            if (!Cloud || !Connected) Dispose();
         }
 
         internal void AskLeave()
@@ -167,8 +172,12 @@ namespace VRBoxing.Khoa
 
         internal void Pump()
         {
-            if (wire == null) return;
             float now = Time.realtimeSinceStartup;
+            if (wire == null)
+            {
+                if (retryAt == 0 || !Panel || now < retryAt) return;
+                StartSocket();
+            }
             while (wire.Inbox.TryDequeue(out string json))
             {
                 lastSeen = now;
@@ -182,16 +191,27 @@ namespace VRBoxing.Khoa
             }
             if (wire.Closed || now-lastSeen > 12)
             {
+                // A sleeping Render instance can take longer than a single WebSocket handshake.
+                // Retry only before hello. Never replay a PIN, queue ticket or live fight.
+                if (!Connected && Cloud && Panel && now < wakeUntil)
+                {
+                    wire.Dispose();
+                    wire = null;
+                    retryAt = now + 3f;
+                    Status = loginOnConnect ? "Máy chủ đang khởi động. Google sẽ tự mở khi kết nối xong." :
+                        "Máy chủ đang khởi động, game đang tự kết nối lại…";
+                    return;
+                }
                 if (InMatch && manager.Match.Phase != MatchPhase.Finished)
                 {
                     Leave(false);
                     manager.ReturnToMenu();
                 }
                 Dispose();
-                Status = "Chưa kết nối được hoặc đã mất mạng. Kiểm tra máy chủ rồi bấm Kết nối.";
+                Status = "Mất kết nối. Kiểm tra Internet hoặc mạng LAN, sau đó chọn Thử lại.";
                 return;
             }
-            if (now >= nextPing)
+            if (Connected && now >= nextPing)
             {
                 Post(new ArenaPacket {type="ping"});
                 nextPing = now+2;
@@ -203,12 +223,15 @@ namespace VRBoxing.Khoa
             switch (p.type)
             {
                 case "hello":
-                    if (p.version != 1) { wire.Dispose(); return; }
+                    if (Connected || p.version != 1) { wakeUntil = 0; wire.Dispose(); return; }
                     Connected = true;
-                    Guests = p.guests;
-                    Google = p.google && (new Uri(Endpoint).IsLoopback || Endpoint.StartsWith("wss://"));
+                    Guests = !Cloud && p.guests;
+                    Google = p.google && (Cloud || new Uri(Endpoint).IsLoopback);
                     Status = Guests ? "Sẵn sàng tập PvP. Hai người cần chọn cùng loại tài khoản." :
-                        "Hãy đăng nhập Google để đấu trực tuyến.";
+                        Google ? "Hãy đăng nhập Google để đấu trực tuyến." : "Máy chủ chưa bật đăng nhập Google.";
+                    bool requestLogin = loginOnConnect;
+                    loginOnConnect = false;
+                    if (requestLogin && Panel && Google) Login();
                     break;
                 case "authorize":
                     if (!Signing || !Google || !Panel) break;
@@ -316,7 +339,9 @@ namespace VRBoxing.Khoa
 
         public void Dispose()
         {
-            if (wire != null) Application.runInBackground = previousBackground;
+            if (wire != null || retryAt > 0) Application.runInBackground = previousBackground;
+            loginOnConnect = false;
+            wakeUntil = retryAt = 0;
             wire?.Dispose();
             wire = null;
             Account = "";

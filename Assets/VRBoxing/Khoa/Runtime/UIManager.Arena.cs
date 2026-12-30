@@ -7,8 +7,8 @@ namespace VRBoxing.Khoa
     {
         private OnlineMatch Net => gameManager.Online;
         private GameObject lobby, pinPad;
-        private Button joinButton, googleButton, retryButton, pasteButton, homeButton;
-        private Text connection, accountInfo, statusInfo, serverInfo, aliasInfo, pinText;
+        private Button joinButton, googleButton, retryButton, pasteButton, homeButton, modeButton;
+        private Text connection, accountInfo, statusInfo, serverInfo, aliasInfo, pinText, lobbyHelp, onlineHint;
         private Text enemyCaption, replayCaption, mainOnline;
         private Image myEnergy, theirEnergy;
         private Text myEnergyText, theirEnergyText;
@@ -42,11 +42,19 @@ namespace VRBoxing.Khoa
             connection = Label(t,"",88,126,925,39,19,Mint,FontStyle.Bold);
             Readable(connection,14);
             Box(t,"Server",87,181,925,113,Card);
-            serverInfo = Label(t,"",106,182,882,45,19,Ice,FontStyle.Bold);
-            Readable(serverInfo,12);
-            homeButton = MakeButton(t,"MÁY NÀY",104,231,248,50,()=>Net.LocalServer(),RecordBlue);
-            pasteButton = MakeButton(t,"DÁN ĐỊA CHỈ",366,231,323,50,()=>Net.Connect(GUIUtility.systemCopyBuffer),RecordBlue);
-            retryButton = MakeButton(t,"KẾT NỐI",703,231,290,50,()=>Net.Connect(Net.Endpoint),RecordBlue);
+            serverInfo = Label(t,"",106,187,626,43,21,Ice,FontStyle.Bold);
+            Readable(serverInfo,14);
+            onlineHint = Label(t,"",106,228,617,51,17,Muted);
+            Readable(onlineHint,14);
+            modeButton = MakeButton(t,"TẬP LAN",741,204,250,61,()=>
+            {
+                digits="";
+                if (Net.Cloud) Net.LocalServer(); else Net.OnlineServer();
+                dirty=true;
+            },RecordBlue);
+            homeButton = MakeButton(t,"MÁY NÀY",104,231,259,50,Net.LocalServer,RecordBlue);
+            pasteButton = MakeButton(t,"DÁN ĐỊA CHỈ",377,231,334,50,()=>Net.PasteLan(GUIUtility.systemCopyBuffer),RecordBlue);
+            retryButton = MakeButton(t,"THỬ LẠI",740,125,250,43,Net.Retry,RecordBlue);
             accountInfo = Label(t,"",88,308,540,64,22,Color.white,FontStyle.Bold);
             Readable(accountInfo,15);
             googleButton = MakeButton(t,"ĐĂNG NHẬP GOOGLE",640,310,372,61,()=>{digits=""; Net.Login(); dirty=true;},RecordBlue);
@@ -61,9 +69,9 @@ namespace VRBoxing.Khoa
                 dirty=true;
             }, Jade);
             Readable(joinButton.GetComponentInChildren<Text>(),16);
-            var help = Label(t,"Hai máy dùng cùng máy chủ. Trên máy thứ hai, sao chép IPv4 của máy chủ rồi chọn Dán địa chỉ.",
+            lobbyHelp = Label(t,"",
                 84,641,932,58,17,Muted,FontStyle.Normal,Center);
-            Readable(help,14);
+            Readable(lobbyHelp,14);
 
             pinPad = Group("Ximi pairing code", t);
             pinText = Label(pinPad.transform,"",88,449,924,50,30,Mint,FontStyle.Bold,Center);
@@ -91,18 +99,29 @@ namespace VRBoxing.Khoa
             mainOnline.text = Net.Account.Length>0 ? "PVP  •  "+Net.Account : "PVP  /  GOOGLE";
             if (!open) return;
             if (!Net.NeedPin) digits="";
-            connection.text = !Net.Connected ? "CHƯA KẾT NỐI" : Net.Guests ?
-                "ĐÃ KẾT NỐI    /    PHÒNG TẬP LAN" : "ĐÃ KẾT NỐI    /    ĐẤU TRỰC TUYẾN";
+            bool logged = Net.Account.Length > 0;
+            bool locked = Net.Busy || Net.Signing || Net.LoginPending || logged;
+            connection.text = Net.Connecting ? "ĐANG KẾT NỐI…" : !Net.Connected ? "CHƯA KẾT NỐI" :
+                Net.Cloud ? "ĐÃ KẾT NỐI    /    XIMI ONLINE" : "ĐÃ KẾT NỐI    /    PHÒNG TẬP LAN";
             connection.color = Net.Connected ? Mint : Muted;
-            serverInfo.text = "Máy chủ    " + Net.Endpoint;
-            bool locked = Net.Busy || Net.Signing;
-            pasteButton.interactable = homeButton.interactable = retryButton.interactable = !locked;
-            bool logged = Net.Account.Length>0;
+            serverInfo.text = Net.Cloud ? "Đấu trực tuyến    •    1 đấu 1" : "Máy chủ    " + Net.Endpoint;
+            onlineHint.gameObject.SetActive(Net.Cloud);
+            onlineHint.text = logged ? "Đã đăng nhập. Chọn Tìm trận để gặp đối thủ." :
+                "Đăng nhập Google và nhập mã 6 số từ trình duyệt.";
+            modeButton.interactable = !locked;
+            modeButton.GetComponentInChildren<Text>().text = Net.Cloud ? "TẬP LAN" : "TRỰC TUYẾN";
+            pasteButton.gameObject.SetActive(!Net.Cloud);
+            homeButton.gameObject.SetActive(!Net.Cloud);
+            pasteButton.interactable = homeButton.interactable = !locked;
+            retryButton.gameObject.SetActive(!Net.Connected && !Net.Connecting);
+            lobbyHelp.text = Net.Cloud ? "Hai người dùng hai tài khoản Google khác nhau. Có thể chơi qua hai mạng Wi-Fi." :
+                "Máy chủ chọn Máy này. Máy thứ hai sao chép IPv4 của máy chủ rồi chọn Dán địa chỉ.";
             accountInfo.text = logged ? "Google    /    "+Net.Account :
-                Net.Connected && !Net.Google ? "Khách LAN  •  Máy chủ chưa bật Google" : "Tài khoản thi đấu";
-            googleButton.interactable = Net.Connected && Net.Google && !Net.Busy;
-            googleButton.GetComponentInChildren<Text>().text = Net.Signing ? "HỦY ĐĂNG NHẬP" :
+                !Net.Cloud && Net.Connected && !Net.Google ? "Khách LAN" : "Tài khoản thi đấu";
+            googleButton.interactable = !Net.Busy && (Net.Connected && Net.Google || Net.Cloud && Net.Connecting);
+            googleButton.GetComponentInChildren<Text>().text = Net.Signing || Net.LoginPending ? "HỦY ĐĂNG NHẬP" :
                 logged ? "ĐĂNG XUẤT" : "ĐĂNG NHẬP GOOGLE";
+            googleButton.image.color = googleButton.interactable && !logged ? new Color(.06f,.37f,.77f) : RecordBlue;
             statusInfo.text = Net.Status;
             joinButton.gameObject.SetActive(!Net.NeedPin);
             aliasInfo.gameObject.SetActive(!Net.NeedPin);

@@ -164,6 +164,19 @@ namespace VRBoxing.Khoa.Checks
                 Equal(m.Winner,MatchWinner.Draw); Equal(m.FinishReason,FinishReason.DoubleKnockout);
                 Equal(ends,1);
             });
+            Check("Default public room uses the fixed Ximi WSS service", delegate {
+                Equal(ArenaRouting.Online,"wss://ximi-vr-boxing.onrender.com/ws");
+                True(ArenaRouting.WakeWindow >= 60f);
+            });
+            Check("Pasted LAN destinations cannot replace the public service", delegate {
+                string address;
+                True(ArenaRouting.TryLan("192.168.1.10",out address));
+                Equal(address,"ws://192.168.1.10:8787/ws");
+                True(ArenaRouting.TryLan(ArenaRouting.Local,out address));
+                True(!ArenaRouting.TryLan("wss://example.com/ws",out address));
+                True(!ArenaRouting.TryLan("ws://203.0.113.1:8787/ws",out address));
+                True(!ArenaRouting.TryLan("ws://localhost:8787/ws?token=test",out address));
+            });
             results.Add("PASS: " + results.Count + " checks");
             return string.Join(Environment.NewLine,results.ToArray());
         }
