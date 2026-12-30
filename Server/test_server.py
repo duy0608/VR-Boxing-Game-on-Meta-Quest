@@ -94,12 +94,21 @@ class Rules(unittest.TestCase):
 
     def test_head_slip_and_miss(self):
         p=pose('a',1)
-        p['head']['x']=.24
+        p['head']['x']=.18  # Max Q/E lean in DesktopSlip
         self.duel.input(1,p,4)
-        self.duel.input(0,pose('a',1,0,.95),4)
+        self.duel.input(0,pose('a',1,0,1.0),4)
         self.duel.tick(4.01)
         self.assertEqual(self.b.hp,100)
         self.assertEqual(self.a.energy,80)
+
+    def test_guard_only_protects_covered_targets(self):
+        for part,guard,hp in [(1.09,2,93),(1.09,1,86),(1.68,2,78),(1.68,1,89)]:
+            d=Duel('a',0)
+            d.tick(3)
+            d.input(1,pose('a',1,guard=guard),4)
+            d.input(0,pose('a',1,0,.90,y=part),4)
+            d.tick(4.01)
+            self.assertEqual(d.players[1].hp,hp)
 
     def test_reject_spam_and_wrong_round(self):
         self.duel.input(0,pose('a',1,0,.9),4)
@@ -242,6 +251,32 @@ class Network(unittest.IsolatedAsyncioTestCase):
         match1,match2=await receive(self.a,'matched'),await receive(self.b,'matched')
         self.assertEqual(match1['room'],match2['room'])
         self.assertEqual((match1['alias'],match2['alias']),("Two","One"))
+
+    async def test_google_id_token_checks_with_ephemeral_key(self):
+        # No real browser account, external network, or credentials needed in CI.
+        import jwt
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from unittest.mock import MagicMock
+        private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
+        now=int(time.time())
+        claims=dict(iss='https://accounts.google.com',sub='user',aud='test-client',
+                    iat=now,exp=now+600,nonce='n',given_name='Duy')
+        self.google.jwks=MagicMock()
+        self.google.jwks.get_signing_key_from_jwt.return_value.key=private.public_key()
+        with patch('login.ClientSession') as http:
+            response=MagicMock()
+            http.return_value.__aenter__.return_value.post=response
+            reply=response.return_value.__aenter__.return_value
+            reply.raise_for_status=MagicMock()
+            async def verify(**overrides):
+                raw=jwt.encode({**claims,**overrides},private,algorithm="RS256")
+                reply.json=AsyncMock(return_value={'id_token':raw})
+                return await self.google.exchange("code","n","verifier")
+            self.assertEqual(await verify(),("user","Duy"))
+            for field,value in [('aud','other'),('nonce','wrong'),('azp','other'),
+                                ('exp',now-600),('iss','untrusted')]:
+                with self.assertRaises((jwt.InvalidTokenError,ValueError)):
+                    await verify(**{field:value})
 
     async def test_invalid_state_no_guest_fallback(self):
         self.assertEqual((await self.client.get('/oauth/google/callback?state=bogus')).status,400)

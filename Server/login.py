@@ -71,6 +71,8 @@ class Google:
             return web.Response(text="XIMI VR BOXING\n\n"+message, status=status,
                                 headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer",
                                          "Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'"})
+        if self.local and request.remote not in ("127.0.0.1","::1"):
+            return page("Hãy hoàn tất đăng nhập trên máy chủ cục bộ.",403)
         state=request.query.get('state','')
         item=self.pending.pop(state,None)
         if item is None:

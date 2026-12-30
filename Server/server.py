@@ -131,7 +131,7 @@ class Lobby:
         ws=web.WebSocketResponse(max_msg_size=4096,heartbeat=12,compress=False)
         await ws.prepare(request)
         local=request.remote in ('127.0.0.1','::1')
-        p=Peer(ws,self.google.enabled and (not self.google.local or local))
+        p=Peer(ws,self.google.enabled and (not self.guests or local))
         self.peers.add(p)
         p.send(type="hello",version=1,guests=self.guests,google=p.google_ok)
         writer=asyncio.create_task(p.write())
@@ -207,7 +207,18 @@ if __name__=="__main__":
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--lan',action='store_true',help='Practice on a trusted LAN only')
     modes.add_argument('--public',action='store_true',help='Google only, behind a TLS reverse proxy')
+    modes.add_argument('--google',action='store_true',help='Prompt for Google Web credentials on the host PC')
     args=parser.parse_args()
+    if args.google:
+        from getpass import getpass
+        print("Local Google sign-in. Registered URI: http://localhost:8787/oauth/google/callback")
+        os.environ['PUBLIC_ORIGIN']='http://localhost:8787'
+        if not os.getenv('GOOGLE_CLIENT_ID'):
+            os.environ['GOOGLE_CLIENT_ID']=input("Google Web Client ID: ").strip()
+        if not os.getenv('GOOGLE_CLIENT_SECRET'):
+            os.environ['GOOGLE_CLIENT_SECRET']=getpass("Google Client Secret (hidden): ").strip()
+        if not os.environ['GOOGLE_CLIENT_ID'] or not os.environ['GOOGLE_CLIENT_SECRET']:
+            parser.error("Google sign-in needs both values. Use Start-Local.cmd for practice.")
     if args.lan:
         print("Private practice server. Do not forward port 8787 to the Internet.")
     web.run_app(make_app(not args.public),host="0.0.0.0" if args.lan else "127.0.0.1",

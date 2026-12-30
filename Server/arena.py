@@ -113,7 +113,7 @@ class Boxer:
             return
         x,y,z = target.head
         # PVP uses three simplified hit volumes, independent of local graphics/rig.
-        for zone, drop, radius, mult in [(1,0,.201,1.4),(2,.32,.245,1.),(3,.59,.23,.9)]:
+        for zone, drop, radius, mult in [(1,0,.158,1.4),(2,.32,.245,1.),(3,.59,.23,.9)]:
             if segment_distance((x,y-drop,z),a,b) > radius:
                 continue
             facing = -dx*sin(radians(target.yaw))-dz*cos(radians(target.yaw)) > .2*hypot(dx,dz)

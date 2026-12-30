@@ -11,7 +11,7 @@ try {
         $base = Join-Path $root $folder
         Get-ChildItem -LiteralPath $base -File -Recurse | Where-Object {
             $_.FullName -notmatch '[\\/](bin|obj|__pycache__|\.venv)[\\/]' -and
-            $_.Name -match '\.(sql|txt|cs|csproj|ps1|py)$|^Start-LAN\.cmd$'
+            $_.Name -match '\.(sql|txt|cs|csproj|ps1|py)$|^(Start-LAN|Start-Local|Start-Google|Play-Two|Build-Windows)\.cmd$'
         } | ForEach-Object {
             $target = Join-Path $project.FullName $_.FullName.Substring($root.Length + 1)
             New-Item -ItemType Directory -Path (Split-Path $target) -Force | Out-Null
