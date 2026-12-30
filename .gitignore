@@ -38,3 +38,13 @@
 *.sqlite-*
 *.sqlite3
 *.sqlite3-*
+
+# Ximi matchmaking server
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+client_secret*.json
+/Server/local-env.cmd
+/Server/*.pem

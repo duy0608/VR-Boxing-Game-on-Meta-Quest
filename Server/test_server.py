@@ -1,0 +1,205 @@
+import asyncio
+import os
+import time
+import unittest
+from unittest.mock import AsyncMock, patch
+from urllib.parse import urlparse,parse_qs
+
+from aiohttp.test_utils import TestClient, TestServer
+from arena import Duel,pack,COUNTDOWN,FIGHT,REST,FINISHED
+from login import Google
+from server import make_app
+
+
+def pose(room,seq,hand=-1,z=.35,y=1.68,guard=0,kind=0):
+    return dict(type='pose',room=room,seq=seq,round=1,hand=hand,kind=kind,
+                root=pack((0,0,0),0),head=pack((0,1.68,0),0),
+                left=pack((0,y,z),0),right=pack((.2,1.46,.3),0),yaw=0,guard=guard)
+
+
+class Rules(unittest.TestCase):
+    def setUp(self):
+        self.duel=Duel('a',0)
+        self.a,self.b=self.duel.players
+        self.duel.tick(3)
+
+    def test_stamina_and_recovery(self):
+        for i in range(5):
+            now=4+i*.3
+            self.duel.input(0,pose('a',i+1,0),now)
+            self.duel.tick(now+.25)
+        self.assertEqual(self.a.energy,0)
+        self.assertEqual(self.b.hp,100)
+        self.assertTrue(self.a.tired)
+        self.duel.input(0,pose('a',8,0),6)
+        self.assertIsNone(self.a.swing)
+        self.duel.tick(8)
+        self.assertTrue(self.a.tired)
+        self.duel.tick(9.2)
+        self.assertFalse(self.a.tired)
+        self.duel.tick(30)
+        self.assertEqual(self.a.energy,100)
+
+    def test_clocks_and_points(self):
+        self.a.score=10
+        self.a.hp=2
+        self.a.energy=5
+        self.duel.tick(48)
+        self.assertEqual(self.duel.phase,REST)
+        self.duel.tick(56)
+        self.assertEqual(self.duel.phase,COUNTDOWN)
+        self.assertEqual(self.duel.players[0].hp,100)
+        self.assertEqual(self.duel.players[0].energy,100)
+        for t in (59,104,112,115,160):
+            self.duel.tick(t)
+        self.assertEqual((self.duel.phase,self.duel.round),(FINISHED,3))
+        self.assertEqual(self.duel.snapshot(1)['otherScore'],10)
+
+    def test_block_and_dedupe(self):
+        self.duel.input(1,pose('a',1,guard=1),4)
+        self.duel.input(0,pose('a',1,0,.88),4)
+        self.duel.tick(4.01)
+        self.assertEqual(self.b.hp,89)
+        self.assertTrue(self.b.blocked)
+        self.duel.input(0,pose('a',1,0,.9),5)
+        self.duel.tick(5)
+        self.assertEqual(self.b.hp,89)
+        self.assertEqual(self.a.energy,80)
+
+    def test_double_ko(self):
+        for i in (0,1):
+            self.duel.players[i].hp=1
+            self.duel.input(i,pose('a',1,0,.9),4)
+        self.duel.tick(4.01)
+        self.assertEqual((self.duel.phase,self.a.hp,self.b.hp),(FINISHED,0,0))
+
+    def test_wrong_room_invalid_data_and_bounds(self):
+        self.duel.input(0,pose('stale',1,0,.95),5)
+        self.assertEqual(self.a.energy,100)
+        with self.assertRaises(ValueError):
+            self.duel.input(0,pose('a',2,0,float('nan')),6)
+        for i in range(10):
+            self.duel.input(0,dict(pose('a',i+3),root={'x':12,'y':0,'z':0}),7)
+        self.assertLessEqual(self.a.root[0],.26)
+
+    def test_head_slip_and_miss(self):
+        p=pose('a',1)
+        p['head']['x']=.24
+        self.duel.input(1,p,4)
+        self.duel.input(0,pose('a',1,0,.95),4)
+        self.duel.tick(4.01)
+        self.assertEqual(self.b.hp,100)
+        self.assertEqual(self.a.energy,80)
+
+    def test_reject_spam_and_wrong_round(self):
+        self.duel.input(0,pose('a',1,0,.9),4)
+        self.duel.tick(4.01)
+        for i in range(2,40):
+            self.duel.input(0,pose('a',i,0,.9),4.03)
+        self.duel.input(0,dict(pose('a',45,0,.9),round=2),4.4)
+        self.duel.tick(4.5)
+        self.assertEqual(self.a.energy,80)
+        self.assertEqual(self.b.hp,78)
+
+
+async def receive(ws, name):
+    async with asyncio.timeout(7):
+        while True:
+            m=await ws.receive_json()
+            if m['type']==name:
+                return m
+            if m['type']=='error':
+                raise AssertionError(m)
+
+
+class Network(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        with patch.dict(os.environ,{'GOOGLE_CLIENT_ID':'test-client','GOOGLE_CLIENT_SECRET':'fixture',
+                                    'PUBLIC_ORIGIN':'http://localhost:8787'}):
+            self.google=Google()
+        self.client=TestClient(TestServer(make_app(True,self.google)))
+        await self.client.start_server()
+        self.a,self.b=await self.connect(),await self.connect()
+
+    async def connect(self):
+        ws=await self.client.ws_connect('/ws')
+        self.assertTrue((await receive(ws,'hello'))['guests'])
+        return ws
+
+    async def asyncTearDown(self):
+        await self.client.close()
+
+    async def pair(self):
+        await self.a.send_json(dict(type='join',alias='Duy',guest=True))
+        await receive(self.a,'queued')
+        await self.b.send_json(dict(type='join',alias='Khoa',guest=True))
+        a,b=await receive(self.a,'matched'),await receive(self.b,'matched')
+        self.assertEqual(a['room'],b['room'])
+        self.assertEqual(a['alias'],'Khoa')
+        return a['room']
+
+    async def test_two_client_match(self):
+        room=await self.pair()
+        await self.a.send_json(pose(room,1,0,.9))
+        for ws in (self.a,self.b):
+            while (f:=await receive(ws,'frame'))['phase']!=FIGHT:
+                self.assertEqual(f['hp'],100)
+        await self.a.send_json(pose(room,2,0,.35))
+        await asyncio.sleep(.06)
+        await self.a.send_json(pose(room,3,z=.94))
+        while (a:=await receive(self.a,'frame'))['score']==0:
+            self.assertLess(a['ack'],4)
+        while (b:=await receive(self.b,'frame'))['otherScore']==0:
+            pass
+        self.assertEqual((a['energy'],b['otherEnergy'],b['hp'],a['otherHp']),(80,80,78,78))
+        self.assertEqual(a['score'],14)
+        await self.a.close()
+        await receive(self.b,'left')
+        await self.b.send_json(dict(type='join',guest=True))
+        await receive(self.b,'queued')
+
+    async def test_cancel_and_no_ghost(self):
+        await self.a.send_json(dict(type='join',guest=True))
+        await receive(self.a,'queued')
+        await self.a.send_json(dict(type='leave'))
+        await receive(self.a,'lobby')
+        await self.b.send_json(dict(type='join',guest=True))
+        await receive(self.b,'queued')
+        await self.a.send_json(dict(type='join',guest=True))
+        await receive(self.a,'matched')
+        await self.a.send_json(dict(type='leave'))
+        await receive(self.b,'left')
+
+    async def test_browser_pairing_with_mock_google(self):
+        self.google.exchange=AsyncMock(return_value=('same-user','Duy'))
+        for ws in (self.a,self.b):
+            await ws.send_json(dict(type='login'))
+            q=parse_qs(urlparse((await receive(ws,'authorize'))['url']).query)
+            self.assertIn('nonce',q)
+            self.assertNotIn('client_secret',q)
+            path='/oauth/google/callback?state='+q['state'][0]+'&code=mock'
+            page=await self.client.get(path)
+            self.assertEqual(page.status,200)
+            pin=(await page.text()).split('là ')[1][:6]
+            self.assertEqual((await self.client.get(path)).status,400)
+            await receive(ws,'pin')
+            await ws.send_json(dict(type='verify',code='wrong'))
+            await receive(ws,'pin')
+            await ws.send_json(dict(type='verify',code=pin))
+            self.assertEqual((await receive(ws,'account'))['name'],'Duy')
+        await self.a.send_json(dict(type='join'))
+        await receive(self.a,'queued')
+        await self.b.send_json(dict(type='join'))
+        self.assertIn('Tài khoản',(await receive(self.b,'error'))['message'])
+        await self.b.send_json(dict(type='logout'))
+        self.assertEqual((await receive(self.b,'account'))['name'],'')
+        await self.b.send_json(dict(type='join',guest=True))
+        await receive(self.b,'queued')
+
+    async def test_invalid_state_no_guest_fallback(self):
+        self.assertEqual((await self.client.get('/oauth/google/callback?state=bogus')).status,400)
+        await self.a.send_json(dict(type='join',uid="pretend",verified=True))
+        await receive(self.a,'error')
+
+if __name__=='__main__':
+    unittest.main()
