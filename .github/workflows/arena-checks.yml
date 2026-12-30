@@ -31,3 +31,21 @@ jobs:
           trap 'kill "$pid" || true' EXIT
           curl --silent --fail --retry 6 --retry-connrefused http://127.0.0.1:8787/health
           dotnet run --project Tools/ArenaTests/ArenaTests.csproj
+      - name: Compile Windows runtime scripts against the team's released Unity references
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          # Use only the managed references from this project's pinned Windows release.
+          # Never run the old game or its scripts. Output stays on the temporary runner.
+          curl -fsSL --retry 2 "https://github.com/duy0608/VR-Boxing-Game-on-Meta-Quest/releases/download/v2.0/Ximi-VR-Boxing-v2.0-Windows-x64.zip" -o "$work/base.zip"
+          echo "a79668d92e7bfea236b71e2d9835ff9d2ada26b33fe9b27392235570019ef85b  $work/base.zip" | sha256sum -c -
+          unzip -qj "$work/base.zip" '*/Managed/*.dll' -x '*/Managed/Assembly-CSharp*.dll' -d "$work/refs"
+          sdk="$(dotnet --version)"
+          compiler="$(dirname "$(readlink -f "$(command -v dotnet)")")/sdk/$sdk/Roslyn/bincore/csc.dll"
+          args=()
+          for lib in "$work"/refs/*.dll; do args+=("-r:$lib"); done
+          mapfile -d '' sources < <(find Assets/VRBoxing -name '*.cs' ! -path '*/Editor/*' -print0)
+          dotnet "$compiler" -noconfig -nostdlib+ -target:library -langversion:9.0 -out:"$work/Assembly-CSharp.dll" \
+            -define:UNITY_STANDALONE_WIN,UNITY_STANDALONE,ENABLE_INPUT_SYSTEM,UNITY_6000_0_OR_NEWER \
+            "${args[@]}" "${sources[@]}"
